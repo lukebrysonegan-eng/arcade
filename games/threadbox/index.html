@@ -1,0 +1,967 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Threadbox Clothing Maker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Bangers&family=Permanent+Marker&family=Press+Start+2P&display=swap">
+<style>
+/* Layout: tool rail | big baseplate stage with a paintable 3D character (or the flat 585×559 template) | side panel with colors, options, body colors & sizes */
+:root{
+  --bg:#eef1ec; --panel:#ffffff; --panel-2:#f4f6f2; --ink:#17201b; --muted:#5b6961; --line:#d5dcd5;
+  --accent:#2e6a4c; --accent-ink:#ffffff; --chalk:#f4c430; --chalk-ink:#1d1a0c;
+  --mat:#2f6b4f; --mat-line:rgba(255,255,255,.10); --mat-line-strong:rgba(255,255,255,.24);
+  --check-a:#ffffff; --check-b:#e2e7e1;
+  --f-display:"Bungee","Arial Black",Impact,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1411; --panel:#171f1a; --panel-2:#1d2721; --ink:#e7eee9; --muted:#97a69d; --line:#2b3730;
+  --accent:#62b68b; --accent-ink:#0b1810; --mat:#224b38; --check-a:#2a332d; --check-b:#212924; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1411; --panel:#171f1a; --panel-2:#1d2721; --ink:#e7eee9; --muted:#97a69d; --line:#2b3730;
+  --accent:#62b68b; --accent-ink:#0b1810; --mat:#224b38; --check-a:#2a332d; --check-b:#212924; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+
+.bar{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-block:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{flex:none}
+.brand h1{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1;margin:0;letter-spacing:.01em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:7px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seglbl{font-size:12px;font-weight:600;color:var(--muted);margin-right:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:9px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn svg{width:16px;height:16px}
+
+.app{display:grid;grid-template-columns:72px minmax(0,1fr) 330px;gap:16px;max-width:1480px;margin:0 auto;padding-block:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.tools{display:flex;flex-direction:column;gap:4px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;background:transparent;border-radius:10px;padding:7px 4px;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted)}
+.tool svg{width:22px;height:22px}
+.tool:hover{background:var(--panel);color:var(--ink)}
+.tool[aria-pressed="true"]{background:var(--chalk);color:var(--chalk-ink)}
+
+.work{min-width:0;display:flex;flex-direction:column;gap:10px}
+.viewbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.viewbar .hint{max-width:56ch}
+.mat{background-color:var(--mat);border-radius:14px;padding:22px;
+  background-image:linear-gradient(var(--mat-line-strong) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line-strong) 1px,transparent 1px),
+    linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+  background-size:80px 80px,80px 80px,16px 16px,16px 16px;background-position:-1px -1px}
+.sheet{position:relative;width:100%;max-width:780px;margin:0 auto;aspect-ratio:585/559;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  background-color:var(--check-a);background-image:conic-gradient(var(--check-b) 25%,transparent 0 50%,var(--check-b) 0 75%,transparent 0);background-size:16px 16px}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#ov{touch-action:none;cursor:crosshair}
+.readout{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-weight:600}
+.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.presets .lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+
+/* Baseplate stage: a deliberate fixed look (Roblox Studio sky + grey baseplate) in both themes */
+.scene{position:relative;height:330px;perspective:1200px;display:grid;place-items:center;touch-action:none;cursor:grab;border-radius:12px;overflow:hidden;
+  background:linear-gradient(180deg,#78aee3 0%,#a9d0f1 45%,#d8ebf9 70%,#e9f3fb 100%);user-select:none;-webkit-user-select:none}
+.scene.big{height:clamp(420px,68vh,720px);border-radius:14px}
+.scene.turning{cursor:grabbing}
+.rig{position:relative;width:0;height:0;transform-style:preserve-3d;--ry:-24deg;--rx:-14deg;--k:1;
+  transform:translateY(-4%) scale3d(var(--k),var(--k),var(--k)) rotateX(var(--rx)) rotateY(var(--ry));--shirt:none;--pants:none;--head:none}
+.box{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.face{position:absolute;background-color:var(--skin,#e6e2da);background-repeat:no-repeat;backface-visibility:hidden;cursor:crosshair}
+.face::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--shade,0));pointer-events:none}
+.face.hl::after{background:rgba(244,196,48,.35);box-shadow:inset 0 0 0 2px #f4c430}
+.floor{position:absolute;width:2000px;height:2000px;left:-1000px;top:-1000px;pointer-events:auto;
+  background-color:#a3a2a5;
+  background-image:radial-gradient(ellipse at center,rgba(0,0,0,.28) 0,rgba(0,0,0,.12) 4%,transparent 7.5%),
+    linear-gradient(rgba(0,0,0,.13) 2px,transparent 2px),linear-gradient(90deg,rgba(0,0,0,.13) 2px,transparent 2px),
+    linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+  background-size:100% 100%,128px 128px,128px 128px,32px 32px,32px 32px;background-position:0 0,-1px -1px,-1px -1px,0 0,0 0;
+  -webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent 100%);mask-image:radial-gradient(closest-side,#000 45%,transparent 100%)}
+.scene-ctl{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.scene-ctl>*{pointer-events:auto}
+.pill{border:0;background:rgba(255,255,255,.88);color:#17201b;border-radius:999px;padding:6px 12px;font-weight:600;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pill input{accent-color:#2e6a4c;margin:0}
+.pill:hover{background:#fff}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600}
+.field>span{color:var(--muted)}
+.colors{display:flex;align-items:flex-end;gap:10px}
+.cpick{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-radius:9px;padding:3px;background:var(--panel-2);cursor:pointer}
+.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sw{aspect-ratio:1;border-radius:6px;border:1px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
+.sw:hover{transform:scale(1.08)}
+select,input[type=text]{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:7px 9px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.styles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.st{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:6px 2px 4px;font-size:10.5px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted)}
+.st i{display:block;width:28px;height:18px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.st[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.check{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.hint{margin:0;color:var(--muted);font-size:12.5px}
+
+.bodymap{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto auto;gap:4px;width:170px;margin:0 auto}
+.bp{border:2px solid rgba(0,0,0,.25);border-radius:5px;cursor:pointer;padding:0}
+.bp:hover{border-color:var(--ink)}
+.bp.head{grid-column:2;width:46%;aspect-ratio:1;justify-self:center}
+.bp.rarm{grid-column:1;grid-row:2;height:96px}
+.bp.torso{grid-column:2;grid-row:2;height:96px}
+.bp.larm{grid-column:3;grid-row:2;height:96px}
+.legs{grid-column:2;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.bp.leg{height:96px}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+
+.guide ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.guide a{color:var(--accent);font-weight:600}
+.guide .note{background:var(--panel-2);border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--muted);margin:0}
+
+.modal{position:fixed;inset:0;background:rgba(5,10,7,.6);display:grid;place-items:center;z-index:50;
+  padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.modal .inner{background:var(--panel);border-radius:14px;padding:18px;max-width:640px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.modal img{width:100%;height:auto;background-color:var(--check-a);background-image:conic-gradient(var(--check-b) 25%,transparent 0 50%,var(--check-b) 0 75%,transparent 0);background-size:16px 16px;border-radius:6px}
+.modal h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:18px}
+.nextstep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--chalk);color:var(--chalk-ink);border-radius:12px;padding:10px 14px;font-weight:600}
+.nextstep a{background:var(--chalk-ink);color:var(--chalk);text-decoration:none;border-radius:999px;padding:7px 14px;font-weight:700}
+.nextstep .x{margin-left:auto;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:600;z-index:60;max-width:calc(100% - 32px);text-align:center}
+
+@media (max-width:1060px){
+  .app{grid-template-columns:72px minmax(0,1fr)}
+  .side{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+}
+@media (max-width:640px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .tools{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .tool{min-width:58px}
+  .mat{padding:10px}
+  .brand h1{font-size:19px}
+  .scene.big{height:clamp(380px,62vh,560px)}
+}
+@media (prefers-reduced-motion:reduce){.sw:hover{transform:none}}
+</style>
+
+<header class="bar">
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="8" fill="var(--chalk)"/><path d="M12 9l-6 4 3 5 3-2v11h12V16l3 2 3-5-6-4h-3a3 3 0 0 1-6 0z" fill="var(--chalk-ink)"/></svg>
+    <div><h1>Threadbox</h1><p>Free maker for Roblox classic shirts &amp; pants</p></div>
+  </div>
+  <div class="row" style="gap:0">
+    <span class="seglbl">Working on</span>
+    <div class="seg" role="group" aria-label="Clothing item">
+      <button id="g-shirt" aria-pressed="true">Shirt</button>
+      <button id="g-pants" aria-pressed="false">Pants</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+    <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
+    <label class="btn" for="import" title="Open a 585×559 template PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v5h16v-5"/></svg>Open PNG</label>
+    <input type="file" id="import" accept="image/png,image/*" hidden>
+    <button class="btn primary" id="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v5h16v-5"/></svg><span id="export-lbl">Save shirt PNG</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <nav class="tools" aria-label="Tools">
+    <button class="tool" data-tool="skin" title="Body color (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="7" y="8" width="10" height="7"/><rect x="3" y="8" width="3" height="7"/><rect x="18" y="8" width="3" height="7"/><rect x="7" y="16" width="4" height="6"/><rect x="13" y="16" width="4" height="6"/></svg>Body</button>
+    <button class="tool" data-tool="fill" title="Fill (G)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 8 8-7 7a2 2 0 0 1-3 0l-5-5a2 2 0 0 1 0-3z"/><path d="M5 12h15"/><path d="M20 16s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z"/></svg>Fill</button>
+    <button class="tool" data-tool="brush" title="Brush (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3 4 1 9 0 10-5"/></svg>Brush</button>
+    <button class="tool" data-tool="eraser" title="Eraser (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h13"/><path d="M3 15l9-9 7 7-6 6H9z"/><path d="M8 10l7 7"/></svg>Eraser</button>
+    <button class="tool" data-tool="image" title="Picture (I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Picture</button>
+    <button class="tool" data-tool="text" title="Text (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>Text</button>
+    <button class="tool" data-tool="line" title="Line (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20L20 4"/></svg>Line</button>
+    <button class="tool" data-tool="rect" title="Box (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Box</button>
+    <button class="tool" data-tool="ellipse" title="Circle (O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="8" ry="7"/></svg>Circle</button>
+    <button class="tool" data-tool="picker" title="Color picker (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7l-11 11-3 1 1-3 11-11"/><path d="M15 3l6 6-2 2-6-6z"/></svg>Pick</button>
+  </nav>
+
+  <section class="work">
+    <div class="nextstep" id="nextstep" hidden>
+      <span id="nextstep-msg">Saved.</span>
+      <a href="https://create.roblox.com/dashboard/creations" target="_blank" rel="noopener">Upload it on Roblox ↗</a>
+      <span style="font-weight:500">Choose Classic Shirt or Classic Pants, then pick the file you just saved.</span>
+      <button class="x" id="nextstep-x" aria-label="Hide">×</button>
+    </div>
+    <div class="viewbar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-character" aria-pressed="true">Character</button>
+        <button id="v-template" aria-pressed="false">Flat template</button>
+      </div>
+      <p class="hint" id="view-hint">Paint right on the character. Drag the sky or the floor to turn it around.</p>
+    </div>
+    <div id="stage">
+      <div class="scene big" id="scene">
+        <div class="rig" id="rig"></div>
+        <div class="scene-ctl">
+          <button class="pill" id="turn-l" aria-label="Turn left">⟲</button>
+          <button class="pill" id="v-front">Front</button>
+          <button class="pill" id="v-back">Back</button>
+          <button class="pill" id="turn-r" aria-label="Turn right">⟳</button>
+          <label class="pill"><input type="checkbox" id="spin"> Spin</label>
+        </div>
+      </div>
+    </div>
+    <div class="mat" id="mat" hidden>
+      <div class="sheet">
+        <canvas id="cv-shirt" width="585" height="559"></canvas>
+        <canvas id="cv-pants" width="585" height="559" hidden></canvas>
+        <canvas id="ov" width="585" height="559" aria-label="Clothing template editor"></canvas>
+      </div>
+    </div>
+    <div class="readout"><span id="pos">Point at the character</span><span id="where"></span></div>
+    <div class="presets"><span class="lbl">Outfit ideas</span><span id="preset-list" class="row"></span><button class="chip" id="clear">Blank</button></div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Colors</h2>
+      <div class="colors">
+        <label class="cpick">Main<input type="color" id="c1" value="#2f6fd6"></label>
+        <button class="btn" id="swap" title="Swap colors" aria-label="Swap colors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/></svg></button>
+        <label class="cpick">Second<input type="color" id="c2" value="#ffffff"></label>
+      </div>
+      <div class="swatches" id="swatches"></div>
+      <p class="hint">Click a swatch for the main color. Shift-click sets the second color.</p>
+    </div>
+
+    <div class="card" id="options">
+      <h2 id="opt-title">Fill</h2>
+      <label class="field opt" data-for="brush eraser line rect ellipse"><span>Size: <b id="size-v">8</b> px</span><input type="range" id="size" min="1" max="48" value="8"></label>
+      <label class="check opt" data-for="rect ellipse"><input type="checkbox" id="shapefill"> Fill the shape instead of outlining it</label>
+      <div class="field opt" data-for="fill">
+        <span>Fill area</span>
+        <select id="scope">
+          <option value="face">One side of a part</option>
+          <option value="part" selected>Whole body part</option>
+          <option value="all">Everything on this item</option>
+        </select>
+      </div>
+      <div class="field opt" data-for="fill rect ellipse">
+        <span>Fill style</span>
+        <div class="styles" id="styles"></div>
+      </div>
+      <label class="field opt" data-for="fill rect ellipse"><span>Pattern size: <b id="psize-v">8</b> px</span><input type="range" id="psize" min="2" max="32" value="8"></label>
+      <label class="field opt" data-for="text"><span>Words</span><input type="text" id="text" value="BLOX" maxlength="40"></label>
+      <div class="row opt" data-for="text">
+        <label class="field" style="flex:1 1 140px"><span>Font</span>
+          <select id="font">
+            <option value="Bungee">Bungee</option>
+            <option value="Bangers">Bangers</option>
+            <option value="Permanent Marker">Marker</option>
+            <option value="Press Start 2P">Pixel</option>
+            <option value="Figtree">Clean</option>
+          </select></label>
+        <label class="field" style="flex:1 1 100px"><span>Size: <b id="tsize-v">24</b></span><input type="range" id="tsize" min="8" max="96" value="24"></label>
+      </div>
+      <label class="check opt" data-for="text"><input type="checkbox" id="outline" checked> Outline in the second color</label>
+      <div class="field opt" data-for="image">
+        <span>Picture</span>
+        <input type="file" id="imgfile" accept="image/*">
+        <select id="imgfit"><option value="cover">Fill the side (crop edges)</option><option value="contain">Fit inside the side</option></select>
+      </div>
+      <p class="hint" id="opt-hint"></p>
+      <label class="check"><input type="checkbox" id="clip" checked> Keep paint inside the body parts</label>
+      <label class="check" id="guides-row" hidden><input type="checkbox" id="guides" checked> Show part outlines</label>
+    </div>
+
+    <div class="card">
+      <h2>Body</h2>
+      <div class="bodymap" id="bodymap">
+        <button class="bp head" data-part="head" title="Head"></button>
+        <button class="bp rarm" data-part="rarm" title="Right arm"></button>
+        <button class="bp torso" data-part="torso" title="Torso"></button>
+        <button class="bp larm" data-part="larm" title="Left arm"></button>
+        <div class="legs"><button class="bp leg" data-part="rleg" title="Right leg"></button><button class="bp leg" data-part="lleg" title="Left leg"></button></div>
+      </div>
+      <div class="row" style="justify-content:center"><button class="btn" id="skin-all">Main color on whole body</button></div>
+      <p class="hint">Click a part to give it the main color. This is the skin under the clothes.</p>
+      <div class="sizes">
+        <label class="field"><span>Head <b id="sz-head-v">100%</b></span><input type="range" id="sz-head" min="50" max="200" step="5" value="100"></label>
+        <label class="field"><span>Torso <b id="sz-torso-v">100%</b></span><input type="range" id="sz-torso" min="50" max="200" step="5" value="100"></label>
+        <label class="field"><span>Arms <b id="sz-arms-v">100%</b></span><input type="range" id="sz-arms" min="50" max="200" step="5" value="100"></label>
+        <label class="field"><span>Legs <b id="sz-legs-v">100%</b></span><input type="range" id="sz-legs" min="50" max="200" step="5" value="100"></label>
+      </div>
+      <div class="row"><button class="btn" id="sz-reset">Reset sizes</button><p class="hint" style="flex:1 1 150px">Sizes change this character only. The saved PNG stays the size Roblox needs.</p></div>
+    </div>
+
+    <div class="card" id="mini" hidden>
+      <h2>3D preview</h2>
+      <div id="mini-slot"></div>
+    </div>
+
+    <div class="card guide">
+      <h2>Put it on Roblox</h2>
+      <ol>
+        <li>Press <b>Save PNG</b> for the shirt and/or the pants. Each is 585 × 559 pixels, the size Roblox requires.</li>
+        <li>Open the <a href="https://create.roblox.com/dashboard/creations" target="_blank" rel="noopener">Roblox Creator Hub</a>, go to your avatar items and upload it as a Classic Shirt or Classic Pants.</li>
+        <li>Wear it from your inventory once Roblox approves it.</li>
+      </ol>
+      <p class="note">Designing here is free and nothing leaves your device. Roblox itself charges a small Robux upload fee (10 Robux the last time we checked) and reviews every item, so skip logos and art you don't own. Body colors, the head and sizes are just for this preview. You set those in Roblox's own Avatar editor.</p>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="savebox" hidden>
+  <div class="inner" role="dialog" aria-modal="true" aria-labelledby="save-h">
+    <h3 id="save-h">Your clothing PNG</h3>
+    <p class="hint">Right-click the picture and choose <b>Save image as…</b> On a phone, press and hold it.</p>
+    <img id="save-img" alt="Finished clothing template">
+    <div class="row" style="justify-content:flex-end"><a class="btn" href="https://create.roblox.com/dashboard/creations" target="_blank" rel="noopener" style="text-decoration:none">Upload it on Roblox ↗</a><button class="btn primary" id="save-close">Done</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const W = 585, H = 559;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const KEY = 'threadbox2:';
+
+// Official Roblox classic clothing template: every face as [x, y, w, h]
+const PARTS = {
+  torso: { faces: { front:[231,74,128,128], back:[427,74,128,128], right:[165,74,64,128], left:[361,74,64,128], up:[231,8,128,64], down:[231,204,128,64] } },
+  rlimb: { faces: { front:[217,355,64,128], back:[85,355,64,128], right:[151,355,64,128], left:[19,355,64,128], up:[217,289,64,64], down:[217,485,64,64] } },
+  llimb: { faces: { front:[308,355,64,128], back:[440,355,64,128], left:[374,355,64,128], right:[506,355,64,128], up:[308,289,64,64], down:[308,485,64,64] } },
+};
+// The head gets its own little texture strip (preview only; Roblox faces are separate items)
+const HEADF = { front:[0,0,64,64], back:[64,0,64,64], right:[128,0,64,64], left:[192,0,64,64], up:[256,0,64,64], down:[320,0,64,64] };
+const toRect = (r, extra) => ({ x:r[0], y:r[1], w:r[2], h:r[3], ...extra });
+const FACE_NAME = { front:'Front', back:'Back', right:'Right side', left:'Left side', up:'Top', down:'Bottom' };
+const FACE_TAG = { front:'FRONT', back:'BACK', right:'R', left:'L', up:'UP', down:'DOWN' };
+const FACES = [];
+for (const [part, p] of Object.entries(PARTS)) for (const [face, r] of Object.entries(p.faces)) FACES.push(toRect(r, { part, face }));
+const HEAD_FACES = Object.entries(HEADF).map(([face, r]) => toRect(r, { part:'head', face }));
+const partName = part => part === 'torso' ? 'Torso' : (part === 'rlimb' ? 'Right ' : 'Left ') + (state.garment === 'shirt' ? 'arm' : 'leg');
+const faceAt = p => FACES.find(f => p.x >= f.x && p.x < f.x + f.w && p.y >= f.y && p.y < f.y + f.h) || null;
+
+const state = { garment:'shirt', view:'character', tool:'fill', c1:'#2f6fd6', c2:'#ffffff', size:8, fillStyle:'solid', scope:'part', patternSize:8,
+  clip:true, guides:true, shapeFill:false, text:'BLOX', font:'Bungee', textSize:24, outline:true, img:null, imgFit:'cover' };
+const BODY_DEFAULT = () => ({ colors:{ head:'#e6e2da', torso:'#e6e2da', rarm:'#e6e2da', larm:'#e6e2da', rleg:'#e6e2da', lleg:'#e6e2da' }, sizes:{ head:1, torso:1, arms:1, legs:1 } });
+let body = BODY_DEFAULT();
+
+const garments = {};
+for (const g of ['shirt','pants']) { const canvas = $('#cv-' + g); garments[g] = { canvas, ctx: canvas.getContext('2d', { willReadFrequently:true }) }; }
+{ const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 64; garments.head = { canvas, ctx: canvas.getContext('2d', { willReadFrequently:true }) }; }
+const G = () => garments[state.garment];
+const ov = $('#ov'), o = ov.getContext('2d');
+
+/* ---------- drawing helpers ---------- */
+function clipRects(ctx, rects) { ctx.beginPath(); rects.forEach(r => Array.isArray(r) ? ctx.rect(...r) : ctx.rect(r.x, r.y, r.w, r.h)); ctx.clip(); }
+const clipFaces = ctx => clipRects(ctx, FACES);
+const clipFor = ctx => clipRects(ctx, ctx.canvas === garments.head.canvas ? HEAD_FACES : FACES);
+function fillFaces(c, list, color) { c.fillStyle = color; list.forEach(a => c.fillRect(...a)); }
+function band(c, list, fromBottom, height, color) { c.fillStyle = color; list.forEach(([x,y,w,h]) => c.fillRect(x, y + h - fromBottom, w, height)); }
+function poly(c, pts) { c.beginPath(); pts.forEach(([x,y], i) => i ? c.lineTo(x,y) : c.moveTo(x,y)); c.closePath(); c.fill(); }
+function noise(c, amt) {
+  const d = c.getImageData(0, 0, W, H), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { if (!a[i+3]) continue; const n = (Math.random() - .5) * amt; a[i] += n; a[i+1] += n; a[i+2] += n; }
+  c.putImageData(d, 0, 0);
+}
+function paintStyle(ctx, r) {
+  const a = state.c1, b = state.c2, n = state.patternSize, s = state.fillStyle;
+  if (s === 'solid') return a;
+  if (s === 'gradient') { const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+  const p = document.createElement('canvas'); p.width = p.height = n * 2;
+  const c = p.getContext('2d'); c.fillStyle = b; c.fillRect(0, 0, n*2, n*2); c.fillStyle = a;
+  if (s === 'hstripes') c.fillRect(0, 0, n*2, n);
+  else if (s === 'vstripes') c.fillRect(0, 0, n, n*2);
+  else if (s === 'checker') { c.fillRect(0, 0, n, n); c.fillRect(n, n, n, n); }
+  else if (s === 'dots') { c.beginPath(); c.arc(n, n, n * .45, 0, Math.PI * 2); c.fill(); }
+  else if (s === 'diagonal') { c.strokeStyle = a; c.lineWidth = n * .7; c.beginPath(); [[0,2*n,2*n,0],[-n,n,n,-n],[n,3*n,3*n,n]].forEach(([x1,y1,x2,y2]) => { c.moveTo(x1,y1); c.lineTo(x2,y2); }); c.stroke(); }
+  const pat = ctx.createPattern(p, 'repeat');
+  try { pat.setTransform(new DOMMatrix().translate(r.x, r.y)); } catch (e) {}
+  return pat;
+}
+function drawSmile(c) {
+  c.fillStyle = '#1b1b1b';
+  [[20,22],[38,22]].forEach(([x, y]) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, 6, 10, 3) : c.rect(x, y, 6, 10); c.fill(); });
+  c.strokeStyle = '#1b1b1b'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(21, 40); c.quadraticCurveTo(32, 50, 43, 40); c.stroke();
+}
+
+/* ---------- outfit ideas ---------- */
+const T = PARTS.torso.faces, RL = PARTS.rlimb.faces, LL = PARTS.llimb.faces;
+const SIDES = ['front','back','right','left'];
+const torsoAll = Object.values(T), limbsAll = [...Object.values(RL), ...Object.values(LL)];
+const torsoSides = SIDES.map(s => T[s]), limbSides = [...SIDES.map(s => RL[s]), ...SIDES.map(s => LL[s])];
+
+const PRESETS = {
+  shirt: [
+    { name:'Hoodie', draw(c) {
+      const base = '#5a6f96', dark = '#465a7d', light = '#eef1f7';
+      fillFaces(c, [...torsoAll, ...limbsAll], base);
+      band(c, limbSides, 12, 12, dark); fillFaces(c, [RL.down, LL.down], dark);
+      band(c, torsoSides, 12, 12, dark);
+      const [fx, fy] = T.front, [bx, by] = T.back, [ux, uy] = T.up;
+      c.fillStyle = dark;
+      c.beginPath(); c.moveTo(bx + 18, by); c.quadraticCurveTo(bx + 64, by + 76, bx + 110, by); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(fx + 40, fy); c.quadraticCurveTo(fx + 64, fy + 28, fx + 88, fy); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(ux + 64, uy + 32, 34, 24, 0, 0, Math.PI * 2); c.fill();
+      poly(c, [[fx+28,fy+112],[fx+38,fy+78],[fx+90,fy+78],[fx+100,fy+112]]);
+      c.strokeStyle = base; c.lineWidth = 1.5; c.setLineDash([3,3]); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = light; c.fillStyle = light; c.lineWidth = 3; c.lineCap = 'round';
+      [[54,-3],[74,3]].forEach(([dx, lean]) => { c.beginPath(); c.moveTo(fx + dx, fy + 12); c.lineTo(fx + dx + lean, fy + 50); c.stroke(); c.fillRect(fx + dx + lean - 2, fy + 50, 4, 7); });
+      noise(c, 10);
+    }},
+    { name:'Suit & tie', draw(c) {
+      const jk = '#1f2433', jk2 = '#2e3549', white = '#f4f4f0', tie = '#b3202f';
+      fillFaces(c, [...torsoAll, ...limbsAll], jk);
+      const [fx, fy] = T.front, [bx, by] = T.back, [ux, uy] = T.up;
+      c.fillStyle = white; poly(c, [[fx+40,fy],[fx+88,fy],[fx+64,fy+74]]);
+      c.fillStyle = jk2; poly(c, [[fx+40,fy],[fx+64,fy+74],[fx+54,fy+78],[fx+28,fy+22]]); poly(c, [[fx+88,fy],[fx+64,fy+74],[fx+74,fy+78],[fx+100,fy+22]]);
+      c.fillStyle = tie; poly(c, [[fx+59,fy+2],[fx+69,fy+2],[fx+67,fy+11],[fx+61,fy+11]]); poly(c, [[fx+61,fy+11],[fx+67,fy+11],[fx+71,fy+56],[fx+64,fy+64],[fx+57,fy+56]]);
+      c.fillStyle = '#0d1018'; [88, 106].forEach(dy => { c.beginPath(); c.arc(fx + 64, fy + dy, 3, 0, Math.PI * 2); c.fill(); });
+      c.fillStyle = white; poly(c, [[fx+90,fy+46],[fx+108,fy+46],[fx+103,fy+37]]); c.fillStyle = jk2; c.fillRect(fx + 88, fy + 46, 22, 3);
+      c.fillStyle = white; c.fillRect(ux + 40, uy + 48, 48, 10);
+      c.fillStyle = jk2; c.fillRect(bx + 63, by + 24, 2, 104);
+      band(c, limbSides, 12, 6, white);
+      noise(c, 6);
+    }},
+    { name:'Sports jersey', draw(c) {
+      const red = '#c62835', white = '#ffffff', dk = '#86172a';
+      fillFaces(c, [...torsoAll, ...limbsAll], red);
+      fillFaces(c, [T.right, T.left], dk);
+      band(c, limbSides, 34, 5, white); band(c, limbSides, 25, 5, white);
+      const [fx, fy] = T.front, [bx, by] = T.back;
+      c.strokeStyle = white; c.lineWidth = 5; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(fx + 42, fy); c.lineTo(fx + 64, fy + 26); c.lineTo(fx + 86, fy); c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '26px Bungee'; c.fillStyle = white; c.fillText('10', fx + 92, fy + 52);
+      c.font = '15px Bungee'; c.fillText('BLOX', bx + 64, by + 22);
+      c.font = '62px Bungee'; c.strokeStyle = dk; c.lineWidth = 6; c.strokeText('10', bx + 64, by + 78); c.fillText('10', bx + 64, by + 78);
+    }},
+    { name:'Striped tee', draw(c) {
+      const navy = '#22315c';
+      c.save(); clipFaces(c); c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, W, H);
+      c.fillStyle = navy; for (let y = 0; y < H; y += 12) c.fillRect(0, y, W, 6); c.restore();
+      const [fx, fy] = T.front, [bx, by] = T.back;
+      c.fillStyle = navy;
+      c.beginPath(); c.ellipse(fx + 64, fy, 26, 12, 0, 0, Math.PI); c.fill();
+      c.beginPath(); c.ellipse(bx + 64, by, 26, 6, 0, 0, Math.PI); c.fill();
+      fillFaces(c, [T.up], navy);
+      band(c, limbSides, 70, 6, navy);
+      c.save(); clipRects(c, limbSides.map(([x,y,w,h]) => [x, y + h - 64, w, 64])); c.clearRect(0, 0, W, H); c.restore();
+      c.clearRect(...RL.down); c.clearRect(...LL.down);
+    }},
+  ],
+  pants: [
+    { name:'Jeans', draw(c) {
+      const den = '#3d5f92', den2 = '#2f4b76', stitch = '#d6a94a', belt = '#4a2f1d';
+      fillFaces(c, limbsAll, den);
+      band(c, torsoSides, 26, 26, den); fillFaces(c, [T.down], den);
+      band(c, torsoSides, 22, 8, belt);
+      const [fx, fy] = T.front;
+      c.fillStyle = '#d4b25a'; c.fillRect(fx + 56, fy + 105, 16, 10); c.fillStyle = belt; c.fillRect(fx + 60, fy + 108, 8, 4);
+      [RL.back, LL.back].forEach(([x, y]) => { c.fillStyle = den2; poly(c, [[x+12,y+6],[x+52,y+6],[x+50,y+34],[x+32,y+40],[x+14,y+34]]); });
+      c.strokeStyle = stitch; c.lineWidth = 1; c.setLineDash([2,2]);
+      c.beginPath(); c.moveTo(fx + 64, fy + 115); c.lineTo(fx + 64, fy + 128); c.stroke();
+      [RL.right, LL.left].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x + w/2, y); c.lineTo(x + w/2, y + h); c.stroke(); });
+      c.beginPath(); c.moveTo(RL.front[0] + 4, RL.front[1] + 2); c.quadraticCurveTo(RL.front[0] + 6, RL.front[1] + 22, RL.front[0] + 26, RL.front[1] + 2); c.stroke();
+      c.beginPath(); c.moveTo(LL.front[0] + 60, LL.front[1] + 2); c.quadraticCurveTo(LL.front[0] + 58, LL.front[1] + 22, LL.front[0] + 38, LL.front[1] + 2); c.stroke();
+      [RL.back, LL.back].forEach(([x, y]) => { c.beginPath(); c.moveTo(x+14,y+8); c.lineTo(x+50,y+8); c.lineTo(x+48,y+32); c.lineTo(x+32,y+38); c.lineTo(x+16,y+32); c.closePath(); c.stroke(); });
+      c.setLineDash([]);
+      band(c, limbSides, 6, 6, den2);
+      noise(c, 14);
+    }},
+    { name:'Joggers', draw(c) {
+      const bk = '#1e1f24', rib = '#2b2d34', wh = '#f1f1f1';
+      fillFaces(c, limbsAll, bk); band(c, torsoSides, 16, 16, rib); fillFaces(c, [T.down], bk);
+      band(c, limbSides, 14, 14, rib);
+      c.fillStyle = '#16171b';
+      [...limbSides.map(([x,y,w,h]) => [x, y + h - 14, w, 14]), ...torsoSides.map(([x,y,w,h]) => [x, y + h - 16, w, 16])]
+        .forEach(([x, y, w, h]) => { for (let i = x + 2; i < x + w; i += 4) c.fillRect(i, y, 1, h); });
+      [RL.right, LL.left].forEach(([x, y, w, h]) => { c.fillStyle = wh; c.fillRect(x + 22, y, 6, h - 14); c.fillRect(x + 36, y, 6, h - 14); });
+      const [fx, fy] = T.front;
+      c.strokeStyle = wh; c.lineWidth = 2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(fx + 58, fy + 118); c.lineTo(fx + 56, fy + 128); c.moveTo(fx + 70, fy + 118); c.lineTo(fx + 72, fy + 128); c.stroke();
+      c.beginPath(); c.moveTo(RL.front[0] + 58, RL.front[1]); c.lineTo(RL.front[0] + 55, RL.front[1] + 20); c.moveTo(LL.front[0] + 6, LL.front[1]); c.lineTo(LL.front[0] + 9, LL.front[1] + 20); c.stroke();
+    }},
+    { name:'Plaid', draw(c) {
+      const rects = [...limbsAll, ...torsoSides.map(([x,y,w,h]) => [x, y + h - 20, w, 20]), T.down];
+      c.save(); clipRects(c, rects);
+      c.fillStyle = '#a3242d'; c.fillRect(0, 0, W, H);
+      c.globalAlpha = .5; c.fillStyle = '#1d3b2a';
+      for (let v = 0; v < W; v += 32) c.fillRect(v, 0, 12, H);
+      for (let y = 0; y < H; y += 32) c.fillRect(0, y, W, 12);
+      c.globalAlpha = .85; c.fillStyle = '#e6c34a';
+      for (let v = 22; v < W; v += 32) c.fillRect(v, 0, 2, H);
+      for (let y = 22; y < H; y += 32) c.fillRect(0, y, W, 2);
+      c.restore();
+      band(c, torsoSides, 20, 6, '#17171a');
+    }},
+    { name:'Cargo shorts', draw(c) {
+      const kh = '#b89d6a', k2 = '#9a8254';
+      fillFaces(c, [RL.up, LL.up], kh);
+      limbSides.forEach(([x, y, w]) => { c.fillStyle = kh; c.fillRect(x, y, w, 64); c.fillStyle = k2; c.fillRect(x, y + 58, w, 6); });
+      band(c, torsoSides, 20, 20, kh); fillFaces(c, [T.down], kh);
+      band(c, torsoSides, 20, 6, '#3d2a1b');
+      [RL.right, LL.left].forEach(([x, y]) => { c.fillStyle = k2; c.fillRect(x + 12, y + 18, 40, 30); c.fillStyle = '#8a7348'; c.fillRect(x + 10, y + 14, 44, 8); });
+      noise(c, 8);
+    }},
+  ],
+};
+
+/* ---------- history & persistence ---------- */
+const hist = { undo:[], redo:[] };
+const snap = g => { const c = garments[g].canvas; return { g, d: garments[g].ctx.getImageData(0, 0, c.width, c.height) }; };
+function pushUndo(g = state.garment) { hist.undo.push(snap(g)); if (hist.undo.length > 60) hist.undo.shift(); hist.redo.length = 0; syncUndo(); }
+function undo() { const e = hist.undo.pop(); if (!e) return; hist.redo.push(snap(e.g)); garments[e.g].ctx.putImageData(e.d, 0, 0); changed(e.g); }
+function redo() { const e = hist.redo.pop(); if (!e) return; hist.undo.push(snap(e.g)); garments[e.g].ctx.putImageData(e.d, 0, 0); changed(e.g); }
+function syncUndo() { $('#undo').disabled = !hist.undo.length; $('#redo').disabled = !hist.redo.length; }
+
+let saveT;
+function changed(g = state.garment) {
+  syncUndo(); schedulePreview(g); drawOverlay();
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { for (const k of ['shirt','pants','head']) { try { localStorage.setItem(KEY + k, garments[k].canvas.toDataURL()); } catch (e) {} } }, 700);
+}
+function saveBody() { try { localStorage.setItem(KEY + 'body', JSON.stringify(body)); } catch (e) {} }
+function loadDraft(g) {
+  let url = null; try { url = localStorage.getItem(KEY + g); } catch (e) {}
+  if (!url) return Promise.resolve(false);
+  return new Promise(res => { const im = new Image(); im.onload = () => { garments[g].ctx.drawImage(im, 0, 0); res(true); }; im.onerror = () => res(false); im.src = url; });
+}
+function applyPreset(g, preset) { const ctx = garments[g].ctx; ctx.save(); ctx.clearRect(0, 0, W, H); preset.draw(ctx); ctx.restore(); }
+
+/* ---------- 3D character on a baseplate ---------- */
+const scene = $('#scene'), rig = $('#rig');
+const ROT = { front:'', back:'rotateY(180deg)', right:'rotateY(-90deg)', left:'rotateY(90deg)', up:'rotateX(90deg)', down:'rotateX(-90deg)' };
+const SHADE = { front:0, back:.06, right:.16, left:.16, up:0, down:.3 };
+const BOX = {
+  head:  { label:'Head',      g:() => 'head',        faces:HEADF,          sheet:[384,64], layers:'var(--head)' },
+  torso: { label:'Torso',     g:() => state.garment, faces:PARTS.torso.faces, sheet:[W,H], layers:'var(--shirt), var(--pants)' },
+  rarm:  { label:'Right arm', g:() => 'shirt',       faces:PARTS.rlimb.faces, sheet:[W,H], layers:'var(--shirt)' },
+  larm:  { label:'Left arm',  g:() => 'shirt',       faces:PARTS.llimb.faces, sheet:[W,H], layers:'var(--shirt)' },
+  rleg:  { label:'Right leg', g:() => 'pants',       faces:PARTS.rlimb.faces, sheet:[W,H], layers:'var(--pants)' },
+  lleg:  { label:'Left leg',  g:() => 'pants',       faces:PARTS.llimb.faces, sheet:[W,H], layers:'var(--pants)' },
+};
+let L = null;
+function layout() {
+  const { head:hs, torso:ts, arms:as, legs:ls } = body.sizes;
+  const tw = 128*ts, th = 128*ts, td = 64*ts, hh = 64*hs, aw = 64*as, al = 128*as, lw = 64*ls, ll = 128*ls;
+  const torsoTop = hh, legsTop = hh + th, feet = legsTop + ll, oy = -feet / 2, legX = Math.max(tw / 4, lw / 2);
+  return { feet: feet + oy, height: Math.max(feet, torsoTop + al), width: Math.max(tw + 2 * aw, 2 * legX + lw), boxes: [
+    { id:'head',  c:[0, hh/2 + oy], s:[hh, hh, hh], k:hs },
+    { id:'torso', c:[0, torsoTop + th/2 + oy], s:[tw, th, td], k:ts },
+    { id:'rarm',  c:[-(tw/2 + aw/2), torsoTop + al/2 + oy], s:[aw, al, aw], k:as },
+    { id:'larm',  c:[ (tw/2 + aw/2), torsoTop + al/2 + oy], s:[aw, al, aw], k:as },
+    { id:'rleg',  c:[-legX, legsTop + ll/2 + oy], s:[lw, ll, lw], k:ls },
+    { id:'lleg',  c:[ legX, legsTop + ll/2 + oy], s:[lw, ll, lw], k:ls },
+  ]};
+}
+function buildRig() {
+  L = layout(); hl.clear();
+  rig.innerHTML = '';
+  const floor = document.createElement('div'); floor.className = 'floor';
+  floor.style.transform = `translateY(${L.feet}px) rotateX(90deg)`;
+  rig.appendChild(floor);
+  for (const b of L.boxes) {
+    const def = BOX[b.id], box = document.createElement('div'); box.className = 'box'; box.dataset.box = b.id;
+    box.style.transform = `translate3d(${b.c[0]}px,${b.c[1]}px,0)`;
+    box.style.setProperty('--skin', body.colors[b.id]);
+    const [bw, bh, bd] = b.s;
+    for (const face of Object.keys(ROT)) {
+      const f = document.createElement('div'); f.className = 'face';
+      const fw = (face === 'right' || face === 'left') ? bd : bw;
+      const fh = (face === 'up' || face === 'down') ? bd : bh;
+      const dist = (face === 'front' || face === 'back') ? bd / 2 : (face === 'right' || face === 'left') ? bw / 2 : bh / 2;
+      const r = def.faces[face];
+      f.dataset.box = b.id; f.dataset.face = face; f.dataset.k = b.k;
+      f.style.cssText = `width:${fw}px;height:${fh}px;left:${-fw/2}px;top:${-fh/2}px;transform:${ROT[face]} translateZ(${dist - .01}px);--shade:${SHADE[face]};`
+        + `background-image:${def.layers};background-size:${def.sheet[0]*b.k}px ${def.sheet[1]*b.k}px;background-position:${-r[0]*b.k}px ${-r[1]*b.k}px`;
+      box.appendChild(f);
+    }
+    rig.appendChild(box);
+  }
+  fitRig();
+}
+function fitRig() {
+  if (!L) return;
+  const r = scene.getBoundingClientRect(); if (!r.height) return;
+  const k = Math.min(r.height * .66 / L.height, r.width * .72 / L.width, 1.8);
+  rig.style.setProperty('--k', k.toFixed(3));
+}
+new ResizeObserver(fitRig).observe(scene);
+function paintBody() { $$('.box').forEach(b => b.style.setProperty('--skin', body.colors[b.dataset.box])); $$('.bp').forEach(b => b.style.background = body.colors[b.dataset.part]); }
+
+const urls = {}, dirty = new Set(); let pvBusy = false;
+function schedulePreview(g) { dirty.add(g); if (!pvBusy) { pvBusy = true; setTimeout(flushPreview, 50); } }
+async function flushPreview() {
+  const list = [...dirty]; dirty.clear();
+  for (const g of list) {
+    const blob = await new Promise(r => garments[g].canvas.toBlob(r, 'image/png'));
+    if (!blob) continue;
+    const url = URL.createObjectURL(blob), old = urls[g]; urls[g] = url;
+    rig.style.setProperty('--' + g, `url("${url}")`);
+    if (old) setTimeout(() => URL.revokeObjectURL(old), 1500);
+  }
+  pvBusy = false; if (dirty.size) { pvBusy = true; setTimeout(flushPreview, 50); }
+}
+
+let ry = -24, rx = -14, spinning = false, lastT = 0, rot = null, drag3 = null;
+const setRot = () => { rig.style.setProperty('--ry', ry + 'deg'); rig.style.setProperty('--rx', rx + 'deg'); };
+function spinLoop(t) { if (!spinning) return; if (!rot && !drag3 && lastT) { ry += (t - lastT) * .03; setRot(); } lastT = t; requestAnimationFrame(spinLoop); }
+$('#spin').addEventListener('change', e => { spinning = e.target.checked; lastT = 0; if (spinning) requestAnimationFrame(spinLoop); });
+$('#v-front').onclick = () => { ry = -24; rx = -14; setRot(); };
+$('#v-back').onclick = () => { ry = 156; rx = -14; setRot(); };
+$('#turn-l').onclick = () => { ry -= 45; setRot(); };
+$('#turn-r').onclick = () => { ry += 45; setRot(); };
+
+// Which spot of which texture is under the pointer on the 3D character
+function hitFace(e) {
+  const el = e.target.closest ? e.target.closest('.face') : null;
+  if (!el || !rig.contains(el)) return null;
+  const def = BOX[el.dataset.box], face = el.dataset.face, r = def.faces[face], k = +el.dataset.k;
+  const lx = Math.min(r[2] - .5, Math.max(0, e.offsetX / k)), ly = Math.min(r[3] - .5, Math.max(0, e.offsetY / k));
+  return { el, box: el.dataset.box, face, g: def.g(), rect: toRect(r, { face }), x: Math.round(r[0] + lx), y: Math.round(r[1] + ly) };
+}
+const hl = new Set();
+function highlight(hit) {
+  hl.forEach(el => el.classList.remove('hl')); hl.clear();
+  if (!hit) return;
+  let els = [];
+  if (state.tool === 'skin') els = $$(`.face[data-box="${hit.box}"]`);
+  else if (state.tool === 'image') els = [hit.el];
+  else if (state.tool === 'fill') {
+    if (state.scope === 'face') els = [hit.el];
+    else if (state.scope === 'part') els = $$(`.face[data-box="${hit.box}"]`);
+    else els = hit.box === 'head' ? $$('.face[data-box="head"]') : $$(`.face:not([data-box="head"])`).filter(el => BOX[el.dataset.box].g() === hit.g);
+  }
+  els.forEach(el => { el.classList.add('hl'); hl.add(el); });
+}
+function rectsFor3d(hit) {
+  if (state.scope === 'face') return [hit.rect];
+  if (state.scope === 'part') return Object.entries(BOX[hit.box].faces).map(([face, r]) => toRect(r, { face }));
+  return hit.g === 'head' ? HEAD_FACES : FACES;
+}
+function say3d(hit) {
+  if (!hit) { $('#pos').textContent = 'Drag the sky or floor to turn the character'; $('#where').textContent = ''; return; }
+  $('#pos').innerHTML = `<b>${BOX[hit.box].label}</b> · ${FACE_NAME[hit.face]}`;
+  $('#where').textContent = hit.g === 'head' ? 'Head paint (preview only)' : `Painting the ${hit.g}`;
+}
+
+scene.addEventListener('pointerdown', e => {
+  if (e.target.closest('.scene-ctl')) return;
+  const hit = hitFace(e);
+  if (!hit || e.button) { rot = { x: e.clientX, y: e.clientY, ry, rx }; scene.setPointerCapture(e.pointerId); scene.classList.add('turning'); return; }
+  e.preventDefault();
+  act3d(hit);
+});
+scene.addEventListener('pointermove', e => {
+  if (rot) { ry = rot.ry + (e.clientX - rot.x) * .5; rx = Math.max(-60, Math.min(20, rot.rx - (e.clientY - rot.y) * .3)); setRot(); return; }
+  const hit = hitFace(e);
+  if (drag3) {
+    if (hit && hit.g === drag3.g) {
+      if (drag3.last) {
+        if (hit.box === drag3.box && hit.face === drag3.face) strokeTo(drag3, hit); else { drag3.last = hit; strokeTo(drag3, hit); }
+        drag3.box = hit.box; drag3.face = hit.face;
+      } else if (hit.box === drag3.box && hit.face === drag3.face) drag3.cur = hit;
+    }
+  } else { highlight(hit); say3d(hit); }
+});
+function end3d() {
+  if (rot) { rot = null; scene.classList.remove('turning'); }
+  if (drag3) {
+    if (drag3.last) strokeEnd(drag3);
+    else if (drag3.cur.x !== drag3.start.x || drag3.cur.y !== drag3.start.y) { pushUndo(drag3.g); drawShape(garments[drag3.g].ctx, drag3, true); changed(drag3.g); }
+    drag3 = null;
+  }
+}
+window.addEventListener('pointerup', end3d);
+window.addEventListener('pointercancel', end3d);
+scene.addEventListener('pointerleave', () => { if (!drag3) { highlight(null); say3d(null); } });
+
+function act3d(hit) {
+  const t = state.tool, g = hit.g;
+  if (t === 'skin') { body.colors[hit.box] = state.c1; paintBody(); saveBody(); return; }
+  if (t === 'picker') {
+    const layers = hit.box === 'torso' ? ['shirt','pants'] : [g];
+    for (const l of layers) { const d = garments[l].ctx.getImageData(hit.x, hit.y, 1, 1).data; if (d[3]) return pickColor(d); }
+    setColor('c1', body.colors[hit.box]); setTool('fill'); return toast('Picked the body color ' + state.c1);
+  }
+  if (t === 'fill') return fillRects(g, rectsFor3d(hit));
+  if (t === 'image') return placeImage(g, hit.rect);
+  if (t === 'text') return placeText(g, hit);
+  if (t === 'brush' || t === 'eraser') { drag3 = strokeStart(g, hit, t); drag3.box = hit.box; drag3.face = hit.face; return; }
+  drag3 = { t, g, start: hit, cur: hit, box: hit.box, face: hit.face };
+}
+
+/* ---------- shared painting actions ---------- */
+function strokeStart(g, p, t) {
+  pushUndo(g); const ctx = garments[g].ctx; ctx.save(); if (state.clip) clipFor(ctx);
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = state.size; ctx.strokeStyle = state.c1;
+  if (t === 'eraser') ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + .01, p.y); ctx.stroke(); schedulePreview(g);
+  return { t, g, last: { x: p.x, y: p.y } };
+}
+function strokeTo(d, p) { const ctx = garments[d.g].ctx; ctx.beginPath(); ctx.moveTo(d.last.x, d.last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); d.last = { x: p.x, y: p.y }; schedulePreview(d.g); }
+function strokeEnd(d) { garments[d.g].ctx.restore(); changed(d.g); }
+function fillRects(g, rects) {
+  if (!rects.length) return toast('Click inside one of the outlined parts to fill it');
+  pushUndo(g); const ctx = garments[g].ctx;
+  rects.forEach(r => { ctx.fillStyle = paintStyle(ctx, r); ctx.fillRect(r.x, r.y, r.w, r.h); });
+  changed(g);
+}
+async function placeText(g, p) {
+  if (!state.text.trim()) return toast('Type some words in the options first');
+  try { await Promise.race([document.fonts.load(`${state.textSize}px "${state.font}"`), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  pushUndo(g); const ctx = garments[g].ctx; ctx.save(); if (state.clip) clipFor(ctx); textAt(ctx, p); ctx.restore(); changed(g);
+}
+function placeImage(g, f) {
+  if (!state.img) { toast('Choose a picture in the options panel first'); $('#imgfile').focus(); return; }
+  pushUndo(g); const ctx = garments[g].ctx, im = state.img;
+  const s = (state.imgFit === 'cover' ? Math.max : Math.min)(f.w / im.width, f.h / im.height);
+  const dw = im.width * s, dh = im.height * s;
+  ctx.save(); clipRects(ctx, [f]); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, f.x + (f.w - dw) / 2, f.y + (f.h - dh) / 2, dw, dh); ctx.restore();
+  changed(g);
+}
+function pickColor(d) { setColor('c1', '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('')); setTool('fill'); toast('Picked ' + state.c1); }
+function textAt(ctx, p) {
+  ctx.font = `${state.textSize}px "${state.font}"`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (state.outline) { ctx.lineWidth = Math.max(2, state.textSize / 8); ctx.strokeStyle = state.c2; ctx.strokeText(state.text, p.x, p.y); }
+  ctx.fillStyle = state.c1; ctx.fillText(state.text, p.x, p.y);
+}
+function drawShape(ctx, d, commit) {
+  const a = d.start, b = d.cur;
+  ctx.save(); if (commit && state.clip) clipFor(ctx);
+  ctx.lineWidth = state.size; ctx.strokeStyle = state.c1; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+  if (d.t === 'line') { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  else {
+    if (d.t === 'rect') ctx.rect(x, y, w, h); else ctx.ellipse(x + w/2, y + h/2, w/2, h/2, 0, 0, Math.PI * 2);
+    if (state.shapeFill) { ctx.fillStyle = paintStyle(ctx, { x, y, w, h }); ctx.fill(); } else ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- flat template editor ---------- */
+let hover = null, drag = null;
+function scopeRects(f) {
+  if (state.scope === 'all') return FACES;
+  if (!f) return [];
+  return state.scope === 'part' ? FACES.filter(x => x.part === f.part) : [f];
+}
+function drawOverlay() {
+  o.clearRect(0, 0, W, H);
+  if (state.guides) {
+    o.save(); o.lineWidth = 1;
+    for (const f of FACES) {
+      o.setLineDash([]); o.strokeStyle = 'rgba(255,255,255,.55)'; o.strokeRect(f.x + .5, f.y + .5, f.w - 1, f.h - 1);
+      o.setLineDash([4, 3]); o.strokeStyle = 'rgba(20,32,26,.7)'; o.strokeRect(f.x + .5, f.y + .5, f.w - 1, f.h - 1);
+    }
+    o.setLineDash([]); o.font = '600 9px "JetBrains Mono", monospace'; o.textAlign = 'center'; o.textBaseline = 'middle'; o.lineJoin = 'round';
+    for (const f of FACES) { o.lineWidth = 3; o.strokeStyle = 'rgba(255,255,255,.75)'; o.strokeText(FACE_TAG[f.face], f.x + f.w/2, f.y + f.h/2); o.fillStyle = 'rgba(20,32,26,.8)'; o.fillText(FACE_TAG[f.face], f.x + f.w/2, f.y + f.h/2); }
+    o.font = '700 10px "JetBrains Mono", monospace';
+    [[partName('rlimb').toUpperCase(), 150, 342], [partName('llimb').toUpperCase(), 439, 342]].forEach(([t, x, y]) => {
+      o.lineWidth = 3; o.strokeStyle = 'rgba(255,255,255,.75)'; o.strokeText(t, x, y); o.fillStyle = 'rgba(20,32,26,.85)'; o.fillText(t, x, y);
+    });
+    o.restore();
+  }
+  if (!hover && !drag) return;
+  const t = state.tool;
+  if ((t === 'fill' || t === 'image') && hover) {
+    const rects = t === 'image' ? (faceAt(hover) ? [faceAt(hover)] : []) : scopeRects(faceAt(hover));
+    o.fillStyle = 'rgba(244,196,48,.28)'; o.strokeStyle = '#f4c430'; o.lineWidth = 2;
+    rects.forEach(r => { o.fillRect(r.x, r.y, r.w, r.h); o.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); });
+  }
+  if ((t === 'brush' || t === 'eraser') && hover) {
+    o.beginPath(); o.arc(hover.x, hover.y, Math.max(1, state.size / 2), 0, Math.PI * 2);
+    o.lineWidth = 1; o.strokeStyle = '#fff'; o.stroke(); o.setLineDash([2, 2]); o.strokeStyle = '#000'; o.stroke(); o.setLineDash([]);
+  }
+  if (t === 'text' && hover && state.text.trim()) { o.save(); o.globalAlpha = .6; textAt(o, hover); o.restore(); }
+  if (drag && drag.start) drawShape(o, drag, false);
+}
+function pos(e) { const r = ov.getBoundingClientRect(); return { x: Math.round((e.clientX - r.left) * W / r.width), y: Math.round((e.clientY - r.top) * H / r.height) }; }
+function readout(p) {
+  $('#pos').innerHTML = `x <b>${p.x}</b> · y <b>${p.y}</b>`;
+  const f = faceAt(p);
+  $('#where').innerHTML = f ? `<b>${partName(f.part)}</b> · ${FACE_NAME[f.face]} (${f.w}×${f.h})` : 'Outside the parts. Roblox ignores this area';
+}
+ov.addEventListener('pointerdown', e => {
+  if (e.button && e.button !== 0) return;
+  ov.setPointerCapture(e.pointerId);
+  const p = pos(e), t = state.tool, g = state.garment;
+  if (t === 'brush' || t === 'eraser') drag = strokeStart(g, p, t);
+  else if (t === 'line' || t === 'rect' || t === 'ellipse') drag = { t, start: p, cur: p };
+  else if (t === 'fill') fillRects(g, scopeRects(faceAt(p)));
+  else if (t === 'text') placeText(g, p);
+  else if (t === 'image') { const f = faceAt(p); f ? placeImage(g, f) : toast('Click a face to place the picture on it'); }
+  else if (t === 'picker') { const d = G().ctx.getImageData(Math.min(W - 1, p.x), Math.min(H - 1, p.y), 1, 1).data; d[3] ? pickColor(d) : toast('That spot is see-through, so there is no color to pick'); }
+  else if (t === 'skin') toast('Body color works on the character. Switch to Character view or use the Body panel');
+});
+ov.addEventListener('pointermove', e => {
+  const p = pos(e); hover = p; readout(p);
+  if (drag && drag.last) strokeTo(drag, p);
+  else if (drag && drag.start) drag.cur = p;
+  drawOverlay();
+});
+function endDrag() {
+  if (!drag) return;
+  if (drag.last) strokeEnd(drag);
+  else if (drag.start && (drag.cur.x !== drag.start.x || drag.cur.y !== drag.start.y)) { pushUndo(); drawShape(G().ctx, drag, true); changed(); }
+  drag = null; drawOverlay();
+}
+ov.addEventListener('pointerup', endDrag);
+ov.addEventListener('pointercancel', endDrag);
+ov.addEventListener('pointerleave', () => { if (!drag) { hover = null; drawOverlay(); } });
+
+/* ---------- UI wiring ---------- */
+const TOOL_HINT = {
+  skin:'Click a body part on the character to color its skin with the main color.',
+  fill:'Click the character to fill one side, a whole body part or everything with the main color or a pattern.',
+  brush:'Drag across the character to paint.', eraser:'Drag to rub paint off so the body color shows again.',
+  line:'Drag across one side of a part to draw a straight line.', rect:'Drag across one side of a part to draw a box.', ellipse:'Drag across one side of a part to draw a circle or oval.',
+  text:'Click where the words should go.', image:'Upload a picture, then click a side of any body part (the head too) to put it there.',
+  picker:'Click the character to copy a color into Main.',
+};
+function setTool(t) {
+  state.tool = t;
+  $$('.tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  $('#opt-title').textContent = t === 'skin' ? 'Body color' : $(`.tool[data-tool="${t}"]`).textContent.trim();
+  $$('.opt').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(t));
+  $('#opt-hint').textContent = TOOL_HINT[t];
+  ov.style.cursor = t === 'picker' ? 'copy' : (t === 'fill' || t === 'image' || t === 'text') ? 'pointer' : 'crosshair';
+  drawOverlay();
+}
+$$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+
+function setColor(which, v) { state[which] = v; $('#' + which).value = v; renderStyles(); }
+$('#c1').addEventListener('input', e => setColor('c1', e.target.value));
+$('#c2').addEventListener('input', e => setColor('c2', e.target.value));
+$('#swap').onclick = () => { const a = state.c1; setColor('c1', state.c2); setColor('c2', a); };
+const SWATCHES = ['#ffffff','#1b1b1f','#9aa3ad','#c62835','#ff7a1a','#f4c430','#2e8b57','#14b8a6','#2f6fd6','#22315c','#7b3fd1','#f28ab2','#8b5a2b','#5a3825','#e9e2cf','#f5c89a'];
+SWATCHES.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.title = c; b.setAttribute('aria-label', 'Color ' + c);
+  b.onclick = e => setColor(e.shiftKey ? 'c2' : 'c1', c); $('#swatches').appendChild(b); });
+
+const STYLES = [['solid','Solid'],['hstripes','Stripes'],['vstripes','Pinstripe'],['checker','Checks'],['dots','Dots'],['diagonal','Diagonal'],['gradient','Fade']];
+function swatchBg(s) {
+  const a = state.c1, b = state.c2;
+  return { solid:a, hstripes:`repeating-linear-gradient(${a} 0 4px, ${b} 4px 8px)`, vstripes:`repeating-linear-gradient(90deg, ${a} 0 4px, ${b} 4px 8px)`,
+    checker:`conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0/9px 9px`, dots:`radial-gradient(${a} 35%, transparent 38%) 0 0/7px 7px, ${b}`,
+    diagonal:`repeating-linear-gradient(45deg, ${a} 0 3px, ${b} 3px 7px)`, gradient:`linear-gradient(${a}, ${b})` }[s];
+}
+function renderStyles() {
+  $('#styles').innerHTML = '';
+  STYLES.forEach(([k, label]) => { const b = document.createElement('button'); b.className = 'st'; b.setAttribute('aria-pressed', state.fillStyle === k);
+    b.innerHTML = `<i style="background:${swatchBg(k)}"></i>${label}`; b.onclick = () => { state.fillStyle = k; renderStyles(); }; $('#styles').appendChild(b); });
+}
+const bindRange = (id, key, out) => $(id).addEventListener('input', e => { state[key] = +e.target.value; $(out).textContent = e.target.value; drawOverlay(); });
+bindRange('#size', 'size', '#size-v'); bindRange('#psize', 'patternSize', '#psize-v'); bindRange('#tsize', 'textSize', '#tsize-v');
+$('#scope').onchange = e => { state.scope = e.target.value; };
+$('#shapefill').onchange = e => state.shapeFill = e.target.checked;
+$('#text').oninput = e => state.text = e.target.value;
+$('#font').onchange = e => { state.font = e.target.value; document.fonts.load(`32px "${state.font}"`).catch(() => {}); };
+$('#outline').onchange = e => state.outline = e.target.checked;
+$('#imgfit').onchange = e => state.imgFit = e.target.value;
+$('#clip').onchange = e => state.clip = e.target.checked;
+$('#guides').onchange = e => { state.guides = e.target.checked; drawOverlay(); };
+$('#imgfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image();
+  im.onload = () => { state.img = im; toast('Picture ready. Click a side of the character to place it'); }; im.onerror = () => toast('That file could not be opened as a picture');
+  im.src = URL.createObjectURL(f); };
+$('#import').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image();
+  im.onload = () => { pushUndo(); const ctx = G().ctx; ctx.clearRect(0, 0, W, H); ctx.drawImage(im, 0, 0, W, H); changed();
+    toast(im.width === W && im.height === H ? 'Template opened' : `Opened and resized from ${im.width}×${im.height} to 585×559`); e.target.value = ''; };
+  im.onerror = () => toast('That file could not be opened as a picture'); im.src = URL.createObjectURL(f); };
+
+// Body colors & sizes
+$$('.bp').forEach(b => b.onclick = () => { body.colors[b.dataset.part] = state.c1; paintBody(); saveBody(); });
+$('#skin-all').onclick = () => { Object.keys(body.colors).forEach(k => body.colors[k] = state.c1); paintBody(); saveBody(); };
+const SIZE_KEYS = ['head','torso','arms','legs'];
+function syncSizes() { SIZE_KEYS.forEach(k => { const v = Math.round(body.sizes[k] * 100); $('#sz-' + k).value = v; $(`#sz-${k}-v`).textContent = v + '%'; }); }
+SIZE_KEYS.forEach(k => $('#sz-' + k).addEventListener('input', e => { body.sizes[k] = +e.target.value / 100; $(`#sz-${k}-v`).textContent = e.target.value + '%'; buildRig(); saveBody(); }));
+$('#sz-reset').onclick = () => { body.sizes = BODY_DEFAULT().sizes; syncSizes(); buildRig(); saveBody(); };
+
+function setGarment(g) {
+  state.garment = g;
+  $('#g-shirt').setAttribute('aria-pressed', g === 'shirt'); $('#g-pants').setAttribute('aria-pressed', g === 'pants');
+  garments.shirt.canvas.hidden = g !== 'shirt'; garments.pants.canvas.hidden = g !== 'pants';
+  $('#export-lbl').textContent = `Save ${g} PNG`;
+  $('#preset-list').innerHTML = '';
+  PRESETS[g].forEach(p => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = p.name;
+    b.onclick = () => { pushUndo(g); applyPreset(g, p); changed(g); toast(`${p.name} put on. Undo takes it off again`); }; $('#preset-list').appendChild(b); });
+  drawOverlay();
+}
+$('#g-shirt').onclick = () => setGarment('shirt');
+$('#g-pants').onclick = () => setGarment('pants');
+$('#clear').onclick = () => { pushUndo(); G().ctx.clearRect(0, 0, W, H); changed(); toast(`The ${state.garment} is blank again. Undo brings it back`); };
+$('#undo').onclick = undo; $('#redo').onclick = redo;
+
+function setView(v) {
+  state.view = v;
+  $('#v-character').setAttribute('aria-pressed', v === 'character'); $('#v-template').setAttribute('aria-pressed', v === 'template');
+  $('#mat').hidden = v !== 'character' ? false : true;
+  $('#guides-row').hidden = v !== 'template';
+  if (v === 'character') { $('#stage').appendChild(scene); scene.classList.add('big'); $('#mini').hidden = true;
+    $('#view-hint').textContent = 'Paint right on the character. Drag the sky or the floor to turn it around.'; say3d(null); }
+  else { $('#mini-slot').appendChild(scene); scene.classList.remove('big'); $('#mini').hidden = false;
+    $('#view-hint').textContent = `This is the flat ${state.garment} picture Roblox uses. Every outlined box is one side of a body part.`;
+    $('#pos').textContent = 'x — · y —'; $('#where').textContent = ''; }
+  requestAnimationFrame(fitRig);
+}
+$('#v-character').onclick = () => setView('character');
+$('#v-template').onclick = () => setView('template');
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+
+/* ---------- export ---------- */
+let downloads = null;
+try { window.claude?.use?.('downloads')?.then(d => downloads = d).catch(() => {}); } catch (e) {}
+$('#export').onclick = async () => {
+  const g = G(), name = `${state.garment}.png`;
+  if (downloads) {
+    try {
+      const blob = await new Promise(r => g.canvas.toBlob(r, 'image/png'));
+      await downloads.save({ filename: name, data: blob }); toast(`Saved ${name}`);
+      $('#nextstep-msg').textContent = `Saved ${name}. Next:`; $('#nextstep').hidden = false; return;
+    } catch (err) {
+      if (err?.code === 'declined') return toast('Save cancelled');
+      if (err?.code === 'rate_limited') return toast('A save is already waiting for you to confirm');
+    }
+  }
+  $('#save-img').src = g.canvas.toDataURL('image/png'); $('#savebox').hidden = false; $('#save-close').focus();
+};
+$('#save-close').onclick = () => $('#savebox').hidden = true;
+$('#nextstep-x').onclick = () => $('#nextstep').hidden = true;
+$('#savebox').addEventListener('click', e => { if (e.target.id === 'savebox') e.currentTarget.hidden = true; });
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text], select')) return;
+  if (e.key === 'Escape') { $('#savebox').hidden = true; return; }
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const map = { c:'skin', b:'brush', e:'eraser', g:'fill', l:'line', r:'rect', o:'ellipse', t:'text', i:'image', k:'picker' };
+  if (map[k]) setTool(map[k]);
+});
+
+/* ---------- start: a blank character on the baseplate ---------- */
+try { const saved = JSON.parse(localStorage.getItem(KEY + 'body') || 'null'); if (saved && saved.colors && saved.sizes) body = { colors: { ...body.colors, ...saved.colors }, sizes: { ...body.sizes, ...saved.sizes } }; } catch (e) {}
+renderStyles(); setTool('fill'); setGarment('shirt'); syncSizes(); buildRig(); paintBody(); setRot(); setView('character');
+(async () => {
+  try { await Promise.race([Promise.all(['26px Bungee', '9px "JetBrains Mono"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
+  await loadDraft('shirt'); await loadDraft('pants');
+  if (!(await loadDraft('head'))) drawSmile(garments.head.ctx);
+  ['shirt','pants','head'].forEach(g => schedulePreview(g)); drawOverlay();
+})();
+</script>
+
+</body></html>

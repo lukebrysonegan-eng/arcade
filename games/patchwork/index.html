@@ -1,0 +1,924 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Patchwork</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a workbench. Left = the order slip (describe the problem), right = the bench where the finished app sits in a frame. A second view is the shared shelf (gallery). */
+:root {
+  --bg: #e9edf2;
+  --peg: #d3dae3;
+  --panel: #ffffff;
+  --ink: #16213a;
+  --muted: #5a6478;
+  --line: #c9d1dc;
+  --accent: #ffd23f;
+  --accent-ink: #16213a;
+  --blue: #2f5bea;
+  --blue-soft: #e3e9fd;
+  --danger: #c2372b;
+  --ok: #1f8a4c;
+  --code-bg: #0f172b;
+  --code-fg: #b9c6e4;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151f; --peg: #1c2433; --panel: #171e2b; --ink: #e8ecf4; --muted: #98a2b6;
+    --line: #2a3446; --accent: #ffd23f; --accent-ink: #16213a; --blue: #7d9bff; --blue-soft: #1f2a48; --danger: #ff7b6e; --ok: #5fd193;
+    --code-bg: #0a0e17; --code-fg: #a9b8da; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151f; --peg: #1c2433; --panel: #171e2b; --ink: #e8ecf4; --muted: #98a2b6;
+  --line: #2a3446; --accent: #ffd23f; --accent-ink: #16213a; --blue: #7d9bff; --blue-soft: #1f2a48; --danger: #ff7b6e; --ok: #5fd193;
+  --code-bg: #0a0e17; --code-fg: #a9b8da; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--peg) 1.6px, transparent 1.7px);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1240px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo { width: 42px; height: 42px; flex: none; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.02em; line-height: 1; margin: 0; }
+.tag { margin: 6px 0 0; color: var(--muted); font-size: 16px; max-width: 52ch; text-wrap: balance; }
+.top-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.free { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; background: var(--accent); color: var(--accent-ink); padding: 6px 10px; border-radius: 4px; font-weight: 500; transform: rotate(-2deg); }
+.tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.tabs button { font: inherit; font-weight: 600; font-size: 14px; border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.slip { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.label { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 8px; }
+textarea, input[type=text], input[type=search], select {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; resize: vertical;
+}
+select { padding: 9px 12px; }
+textarea { min-height: 120px; }
+textarea:focus, input:focus, select:focus, button:focus-visible, .chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.input-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.tool-btn { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.tool-btn:hover { border-color: var(--ink); }
+.tool-btn svg { width: 15px; height: 15px; }
+.tool-btn.live { background: var(--danger); color: #fff; border-color: var(--danger); }
+.photo-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--blue-soft); color: var(--ink); border-radius: 999px; padding: 3px 4px 3px 3px; max-width: 100%; }
+.photo-chip img { width: 26px; height: 26px; object-fit: cover; border-radius: 50%; }
+.photo-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.photo-chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 6px; }
+.partial { font-size: 13px; color: var(--muted); font-style: italic; min-height: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13px; background: transparent; color: var(--ink); border: 1px dashed var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.chip:hover { border-style: solid; border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--panel); border: 1px solid var(--ink); }
+.btn { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 12px 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--ink); color: var(--panel); font-family: var(--display); font-size: 17px; font-weight: 700; width: 100%; }
+.btn-primary:hover:not(:disabled) { background: var(--blue); }
+.btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 8px 12px; font-size: 13.5px; }
+.btn-ghost:hover:not(:disabled) { border-color: var(--ink); }
+.btn-app { background: var(--accent); color: var(--accent-ink); padding: 8px 14px; font-size: 13.5px; }
+.btn-app:hover { filter: brightness(.95); }
+.btn-blue { background: var(--blue); color: #fff; padding: 8px 14px; font-size: 13.5px; }
+.btn-stop { background: var(--danger); color: #fff; padding: 8px 12px; font-size: 13.5px; }
+.btn-link { background: transparent; border: 0; color: var(--blue); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 0; }
+.status { font-size: 13.5px; color: var(--muted); min-height: 1.5em; }
+.status.err { color: var(--danger); }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+.questions { border: 1px solid var(--blue); background: var(--blue-soft); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.questions h3 { margin: 0; font-family: var(--display); font-size: 17px; }
+.questions .q { display: flex; flex-direction: column; gap: 6px; }
+.questions .q > span { font-weight: 600; font-size: 14px; }
+.questions .chip { background: var(--panel); border-style: solid; }
+.questions input[type=text] { background: var(--panel); padding: 8px 12px; font-size: 14px; }
+.q-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.install { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+.install summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 17px; }
+.install[open] summary { margin-bottom: 10px; }
+.install .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.install h3 { font-size: 14px; margin: 0 0 6px; }
+.install ol { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.install code { font-family: var(--mono); font-size: 12.5px; background: var(--bg); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+.install .got { font-size: 14px; margin: 0 0 12px; }
+
+.saved h2 { font-family: var(--display); font-size: 18px; margin: 0 0 8px; }
+.saved ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.saved li { display: flex; align-items: center; gap: 6px; }
+.saved li button.open { flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; padding: 8px 10px; border-radius: 6px; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; }
+.saved li button.open:hover, .saved li button.open.on { background: var(--bg); }
+.saved li .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved li .pb { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved li .del { background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px 8px; border-radius: 6px; }
+.saved li .del:hover { color: var(--danger); }
+
+.session { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.session-info { display: flex; flex-direction: column; min-width: 0; }
+.session-info strong { font-family: var(--display); font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session.editing .session-info .label { color: var(--blue); }
+.history-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.history ol { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow-y: auto; }
+.history li:first-child { color: var(--ink); }
+
+.bench { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ba { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.ba p { margin: 0; font-size: 14px; }
+.ba .fix p { font-family: var(--display); font-weight: 700; font-size: 17px; }
+.ba .arrow { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; }
+.ba .label { margin-bottom: 2px; }
+@media (max-width: 520px) { .ba { grid-template-columns: minmax(0, 1fr); } .ba .arrow { transform: rotate(90deg); } }
+.frame { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px -24px rgba(16,24,48,.45); }
+.chrome { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+.addr { flex: 1; min-width: 140px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage { position: relative; height: min(72vh, 720px); min-height: 460px; background: #fff; }
+.stage iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.building { position: absolute; inset: 0; background: var(--code-bg); color: var(--code-fg); font-family: var(--mono); font-size: 12px; line-height: 1.55; padding: 18px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.building pre { margin: 0; white-space: pre-wrap; word-break: break-all; }
+.building .bar { position: absolute; top: 0; left: 0; right: 0; padding: 12px 18px; background: linear-gradient(var(--code-bg) 70%, transparent); color: var(--accent); font-size: 13px; }
+.share-panel { background: var(--panel); border: 1px solid var(--blue); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.share-panel .field { flex: 1; min-width: 180px; }
+.share-panel p { margin: 0; width: 100%; font-size: 13.5px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.unavailable { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+
+/* Gallery */
+.gallery-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; justify-content: space-between; margin-bottom: 16px; }
+.gallery-head h2 { font-family: var(--display); font-size: 28px; margin: 0; letter-spacing: -.01em; }
+.gallery-head p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.gallery-head input { max-width: 280px; background: var(--panel); padding: 9px 12px; }
+.cats { margin-bottom: 18px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card .cat { align-self: flex-start; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; background: var(--bg); color: var(--muted); border-radius: 4px; padding: 3px 7px; }
+.card .prob { font-size: 14px; color: var(--muted); margin: 0; }
+.card .prob::before { content: "Problem: "; font-weight: 600; color: var(--ink); }
+.card h3 { margin: 0; font-family: var(--display); font-size: 20px; line-height: 1.15; }
+.card .by { font-size: 12.5px; color: var(--muted); margin-top: auto; }
+.card .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 28px; text-align: center; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-family: var(--display); font-size: 19px; margin-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 42 42" aria-hidden="true">
+        <rect x="2" y="2" width="38" height="38" rx="8" fill="var(--ink)"/>
+        <rect x="9" y="9" width="11" height="11" rx="2" fill="var(--accent)"/>
+        <rect x="22" y="9" width="11" height="11" rx="2" fill="var(--panel)" opacity=".9"/>
+        <rect x="9" y="22" width="11" height="11" rx="2" fill="var(--panel)" opacity=".9"/>
+        <rect x="22" y="22" width="11" height="11" rx="2" fill="var(--blue)"/>
+      </svg>
+      <div>
+        <h1>Patchwork</h1>
+        <p class="tag">Little apps for life's annoying problems. Say what bugs you, and get an app that fixes it.</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-build" aria-selected="true" type="button">Build</button>
+        <button role="tab" id="tab-gallery" aria-selected="false" type="button">Gallery</button>
+      </div>
+      <span class="free">Free · no sign-up</span>
+    </div>
+  </header>
+
+  <section id="build-view">
+    <div class="grid">
+      <aside class="slip">
+        <div class="session">
+          <div class="session-info">
+            <span class="label" style="margin:0" id="session-kind">New app</span>
+            <strong id="session-name">Start a new app</strong>
+          </div>
+          <button class="btn btn-ghost" id="new-app" type="button">+ New app</button>
+        </div>
+
+        <form id="make-form">
+          <label class="label" for="problem" id="problem-label">What problem do you keep running into?</label>
+          <textarea id="problem" placeholder="e.g. My roommates and I keep arguing about whose turn it is to take out the trash."></textarea>
+          <div class="partial" id="partial" hidden></div>
+          <div class="input-tools">
+            <button class="tool-btn" id="mic" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+              <span id="mic-label">Say it</span>
+            </button>
+            <button class="tool-btn" id="photo-btn" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>
+              Add a photo
+            </button>
+            <input type="file" id="photo" accept="image/*" hidden>
+            <span class="photo-chip" id="photo-chip" hidden><img id="photo-thumb" alt=""><span id="photo-name"></span><button type="button" id="photo-clear" aria-label="Remove photo">×</button></span>
+          </div>
+        </form>
+
+        <div id="style-wrap">
+          <span class="label">Look</span>
+          <div class="chips" id="styles"></div>
+        </div>
+
+        <div id="chips-wrap">
+          <span class="label">Or start from one of these</span>
+          <div class="chips" id="chips"></div>
+        </div>
+
+        <div class="questions" id="questions" hidden>
+          <h3>A few quick questions</h3>
+          <div id="q-list"></div>
+          <div class="q-actions">
+            <button class="btn-link" id="q-skip" type="button">Skip and build</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="make" type="submit" form="make-form">Build my app</button>
+        <button class="btn btn-stop" id="stop" type="button" hidden>Stop</button>
+        <div class="status" id="status" role="status"></div>
+
+        <div class="history" id="history-wrap" hidden>
+          <div class="history-head">
+            <span class="label">What you've added so far</span>
+            <button class="btn-link" id="undo" type="button">Undo last change</button>
+          </div>
+          <ol id="history"></ol>
+        </div>
+
+        <div class="unavailable" id="unavailable" hidden>
+          Building apps needs Claude, which only works when this page is opened on claude.ai while signed in. You can still use the example, the gallery and anything you saved.
+        </div>
+        <p class="hint">Each build uses your own Claude account. Your apps are saved in this browser only.</p>
+
+        <section class="saved">
+          <h2>Your apps</h2>
+          <p class="hint" id="saved-empty">Apps you build show up here. Tap one to keep working on it.</p>
+          <ul id="saved"></ul>
+        </section>
+      </aside>
+
+      <main class="bench">
+        <div class="ba">
+          <div><span class="label">The problem</span><p id="ba-problem"></p></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="fix"><span class="label">The fix</span><p id="ba-fix"></p></div>
+        </div>
+        <div class="frame">
+          <div class="chrome">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <div class="addr" id="addr">patchwork / split-the-bill</div>
+            <div class="tools">
+              <button class="btn btn-ghost" id="copy" type="button">Copy code</button>
+              <button class="btn btn-blue" id="share" type="button" hidden>Share</button>
+              <button class="btn btn-app" id="download" type="button">Get this app</button>
+            </div>
+          </div>
+          <div class="stage">
+            <iframe id="view" title="Your app" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+            <div class="building" id="building" hidden>
+              <div class="bar" id="build-bar">Building…</div>
+              <pre id="build-code"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="share-panel" id="share-panel" hidden>
+          <div class="field">
+            <label class="label" for="share-cat">Put it on the shelf under</label>
+            <select id="share-cat"></select>
+          </div>
+          <button class="btn btn-blue" id="share-go" type="button">Share to gallery</button>
+          <button class="btn btn-ghost" id="share-cancel" type="button">Cancel</button>
+          <p id="share-msg">Anyone who can open Patchwork will see this app and the problem it solves, so they can use it too. Your saved entries are not shared.</p>
+        </div>
+
+        <div class="note" id="note"></div>
+
+        <details class="install" id="install">
+          <summary>Keep it as an app on your phone or computer</summary>
+          <p class="got" id="got">Press <strong>Get this app</strong> to download your app as one file. It works offline and remembers everything you put in it, so you can keep using it every day. The preview above doesn't keep your entries. The downloaded app does.</p>
+          <div class="cols">
+            <div>
+              <h3>On a computer</h3>
+              <ol>
+                <li>Press <strong>Get this app</strong> and save the file.</li>
+                <li>Double-click it. It opens in your browser and works with no internet.</li>
+                <li>Bookmark it or keep the file on your desktop. Your data stays saved in that browser.</li>
+              </ol>
+            </div>
+            <div>
+              <h3>On a phone (home-screen icon)</h3>
+              <ol>
+                <li>Download the file, then go to <code>app.netlify.com/drop</code> on a computer and drag the file in. A free account keeps the link.</li>
+                <li>Open the link it gives you on your phone.</li>
+                <li>iPhone: Share, then <strong>Add to Home Screen</strong>. Android: menu, then <strong>Add to Home screen</strong>.</li>
+                <li>It now opens like a normal app, with its own icon.</li>
+              </ol>
+            </div>
+          </div>
+        </details>
+      </main>
+    </div>
+  </section>
+
+  <section id="gallery-view" hidden>
+    <div class="gallery-head">
+      <div>
+        <h2>The shelf</h2>
+        <p>Apps other people made for their problems. If someone already fixed yours, take a copy and make it your own.</p>
+      </div>
+      <input type="search" id="g-search" placeholder="Search problems" aria-label="Search the gallery">
+    </div>
+    <div class="chips cats" id="g-cats"></div>
+    <div class="cards" id="cards"></div>
+    <div class="empty" id="g-empty">
+      <strong>Nothing on the shelf yet</strong>
+      Build an app, then press <b>Share</b> above it to put it here for others.
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const EXAMPLES = [
+    "Splitting a restaurant bill when people ordered different things",
+    "Remembering when I last watered each of my plants",
+    "Deciding whose turn it is for chores with 3 roommates",
+    "Staying focused while studying, with breaks",
+    "Figuring out if I can afford something before payday",
+    "Packing for a trip without forgetting stuff",
+  ];
+  const CATS = ["Home & family", "Money", "School", "Work", "Health", "Hobbies", "Other"];
+  const STYLES = {
+    Clean: "Clean and simple: neutral colors with one accent color, plenty of space.",
+    Playful: "Playful: rounded shapes, bright cheerful colors, friendly wording, little CSS-drawn touches (no emoji icons).",
+    Calm: "Calm: soft muted colors, gentle contrast, generous spacing, relaxed wording.",
+    Bold: "Bold: high contrast, big confident type, strong colors, chunky buttons.",
+  };
+
+  const SAMPLE_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Split the Bill</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f8fb;color:#1b2333}
+.w{max-width:560px;margin:0 auto;padding:24px 16px}
+h1{font-size:26px;margin:0 0 4px}p.s{color:#5a6478;margin:0 0 18px}
+.row{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;margin-bottom:8px}
+input{font:inherit;padding:10px;border:1px solid #cfd6e0;border-radius:8px;background:#fff;color:#1b2333;width:100%;box-sizing:border-box}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #cfd6e0;background:#fff;color:#1b2333;padding:8px 12px}
+.x{padding:0}.add{margin:4px 0 18px}
+.opts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.opts label{display:flex;flex-direction:column;font-size:13px;color:#5a6478;gap:4px;flex:1;min-width:120px}
+.out{background:#1b2333;color:#fff;border-radius:12px;padding:16px}
+.out div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #334}
+.out div:last-child{border:0;font-weight:700}.ex{font-size:12px;color:#8a93a6;margin-top:12px}
+</style></head><body><div class="w">
+<h1>Split the Bill</h1><p class="s">Everyone pays for what they ordered, plus a fair share of tax and tip.</p>
+<div id="rows"></div><button class="add" id="add">+ Add person</button>
+<div class="opts"><label>Tax %<input id="tax" type="number" value="8.5"></label><label>Tip %<input id="tip" type="number" value="18"></label></div>
+<div class="out" id="out"></div><p class="ex">Example names and amounts. Replace them with your own.</p>
+</div><script>
+let people=[["Maya",24.5],["Jon",18],["Priya",31.25]];try{const s=JSON.parse(localStorage.getItem("split-bill"));if(s){people=s.p;tax.value=s.t;tip.value=s.g}}catch(e){}
+const rows=document.getElementById("rows"),out=document.getElementById("out");
+function draw(){rows.innerHTML="";people.forEach((p,i)=>{const r=document.createElement("div");r.className="row";
+r.innerHTML='<input aria-label="Name"><input type="number" step="0.01" aria-label="Amount"><button class="x" aria-label="Remove">×</button>';
+const [n,a,x]=r.children;n.value=p[0];a.value=p[1];n.oninput=()=>{p[0]=n.value;calc()};a.oninput=()=>{p[1]=parseFloat(a.value)||0;calc()};x.onclick=()=>{people.splice(i,1);draw()};rows.appendChild(r)});calc()}
+function calc(){const t=+tax.value/100||0,g=+tip.value/100||0,sub=people.reduce((s,p)=>s+p[1],0);
+try{localStorage.setItem("split-bill",JSON.stringify({p:people,t:tax.value,g:tip.value}))}catch(e){}
+out.innerHTML="";people.concat([["Total",sub]]).forEach(p=>{const d=document.createElement("div");const a=document.createElement("span");a.textContent=p[0]||"?";const b=document.createElement("span");b.textContent="$"+(p[1]*(1+t+g)).toFixed(2);d.append(a,b);out.append(d)})}
+document.getElementById("add").onclick=()=>{people.push(["",0]);draw()};tax.oninput=calc;tip.oninput=calc;draw();
+<\/script></body></html>`;
+
+  const $ = (id) => document.getElementById(id);
+  const view = $("view"), statusEl = $("status"), addr = $("addr"), note = $("note");
+  const KEY = "patchwork.tools.v1";
+  const MAX_VERSIONS = 5;
+
+  const EXAMPLE = { id: "example", name: "Split the Bill", problem: EXAMPLES[0], html: SAMPLE_HTML, history: [], versions: [] };
+  let current = EXAMPLE;
+  let saved = load();
+  let style = "Clean";
+  let photo = null;
+  let pending = null; // {problem, questions, answers, category}
+  let sample = null, downloads = null, dictation = null, db = null, userCap = null, uid = null, amOwner = false;
+  let ctl = null, busy = false, listening = false;
+  let gallery = []; // [{ownerId, ...entry}]
+  let gCat = "All";
+
+  const isNew = () => !current || current.id === "example";
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+  function persist() {
+    for (let n = saved.length; n > 0; n--) {
+      try { localStorage.setItem(KEY, JSON.stringify(saved.slice(0, n))); return; }
+      catch { saved.forEach((s) => { if (s.versions && s.versions.length > 1) s.versions = s.versions.slice(-1); }); }
+    }
+  }
+  const slug = (s) => (s || "app").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "app";
+  const titleOf = (html) => { const m = html.match(/<title[^>]*>([^<]*)<\/title>/i); return (m && m[1].trim()) || "My app"; };
+  const setStatus = (t, err) => { statusEl.textContent = t; statusEl.className = "status" + (err ? " err" : ""); };
+
+  // ---------- views ----------
+  function setTab(which) {
+    const g = which === "gallery";
+    $("build-view").hidden = g; $("gallery-view").hidden = !g;
+    $("tab-build").setAttribute("aria-selected", String(!g));
+    $("tab-gallery").setAttribute("aria-selected", String(g));
+    if (g) renderGallery();
+  }
+  $("tab-build").onclick = () => setTab("build");
+  $("tab-gallery").onclick = () => setTab("gallery");
+
+  function show(tool) {
+    current = tool;
+    view.srcdoc = tool.html;
+    addr.textContent = "patchwork / " + slug(tool.name);
+    $("ba-problem").textContent = tool.problem;
+    $("ba-fix").textContent = tool.name;
+    note.textContent = tool.id === "example"
+      ? "This is an example app. Describe your own problem on the left to build yours."
+      : (tool.fromGallery ? "Copied from the gallery. It's yours now, so anything you type adds to it." : "");
+    $("share-panel").hidden = true;
+    renderMode();
+    renderSaved();
+  }
+
+  function renderMode() {
+    const fresh = isNew();
+    $("session-kind").textContent = fresh ? "New app" : "Working on";
+    $("session-name").textContent = fresh ? "Start a new app" : current.name;
+    document.querySelector(".session").classList.toggle("editing", !fresh);
+    $("new-app").hidden = fresh;
+    $("chips-wrap").hidden = !fresh;
+    $("style-wrap").hidden = !fresh;
+    if (!fresh) hideQuestions();
+    $("problem-label").textContent = fresh ? "What problem do you keep running into?" : "Add to or change " + current.name;
+    $("problem").placeholder = fresh
+      ? "e.g. My roommates and I keep arguing about whose turn it is to take out the trash."
+      : "e.g. Add a weekly summary, or let me sort the list by date";
+    if (!busy) $("make").textContent = fresh ? (pending ? "Build with these answers" : "Build my app") : "Add to my app";
+    const hist = (current && current.history) || [];
+    $("history-wrap").hidden = fresh || (!hist.length && !(current.versions || []).length);
+    $("undo").hidden = fresh || !(current.versions || []).length;
+    const ol = $("history"); ol.innerHTML = "";
+    [...hist].reverse().forEach((h) => { const li = document.createElement("li"); li.textContent = h; ol.append(li); });
+    $("share").hidden = !db || !uid || fresh;
+  }
+
+  function renderSaved() {
+    const ul = $("saved"); ul.innerHTML = "";
+    $("saved-empty").hidden = saved.length > 0;
+    saved.forEach((t) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.className = "open" + (t.id === current.id ? " on" : ""); b.type = "button"; b.disabled = busy;
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = t.name;
+      const pb = document.createElement("span"); pb.className = "pb"; pb.textContent = t.problem;
+      b.append(nm, pb); b.onclick = () => { setStatus(""); show(t); };
+      const d = document.createElement("button"); d.className = "del"; d.type = "button"; d.disabled = busy;
+      d.setAttribute("aria-label", "Delete " + t.name); d.textContent = "×";
+      d.onclick = () => {
+        if (d.dataset.armed) { saved = saved.filter((s) => s.id !== t.id); persist(); if (current.id === t.id) show(EXAMPLE); else renderSaved(); return; }
+        d.dataset.armed = "1"; d.textContent = "Delete?"; d.style.fontSize = "12.5px"; d.style.color = "var(--danger)";
+        setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = "×"; d.style.fontSize = ""; d.style.color = ""; } }, 3000);
+      };
+      li.append(b, d); ul.append(li);
+    });
+  }
+
+  // ---------- prompts ----------
+  const RULES = `You build tiny single-file web apps that solve ONE specific everyday problem for a regular person.
+
+Hard requirements:
+- Reply with ONLY one complete HTML document, starting with <!doctype html>. No explanation, no markdown fences.
+- Put a short, specific app name in <title> (2-4 words).
+- All CSS and JavaScript inline. NO external resources at all: no CDNs, no web fonts, no images by URL, no fetch calls. Use system fonts, inline SVG or CSS for visuals.
+- Never use alert(), confirm() or prompt(); build any confirmation into the page.
+- Set explicit background and text colors. Works on a phone (about 380px wide) and desktop.
+- It must actually work: real logic, sensible defaults, and start in a useful state with a few example entries clearly labeled as examples.
+- It is a real app the person will open again and again for weeks: SAVE everything they enter (entries, settings, history, progress) to localStorage under one key, load it on start, and save after every change, all inside try/catch so it still works if storage is blocked. Include a small "Reset" option with an in-page confirm step.
+- Make it feel like a phone app: an app header with the app's name, the main action within easy reach, big tap targets, no horizontal scrolling.
+- Keep it focused and reasonably short (under about 300 lines).`;
+
+  function extractHtml(text) {
+    let t = text;
+    const f = t.match(/```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i);
+    if (f) t = f[1];
+    const i = t.search(/<!doctype html|<html/i);
+    if (i > 0) t = t.slice(i);
+    return t.trim();
+  }
+
+  const ERR = {
+    not_granted: "Claude wasn't allowed for this page, so it can't build apps right now.",
+    sampling_disabled: "Claude isn't available on this account.",
+    rate_limited: "You've hit a usage limit. Wait a bit, then try again.",
+    session_expired: "Your session expired. Sign in to claude.ai again, then retry.",
+    refused: "Claude couldn't build that one. Try describing the problem differently.",
+    empty_completion: "Nothing came back. Try a shorter, simpler description.",
+    prompt_too_large: "That's too long. Shorten what you typed.",
+    image_rejected: "That photo couldn't be used. Try a different one (JPG or PNG).",
+    images_unavailable: "Photos can't be sent from here. Remove the photo and try again.",
+  };
+
+  function setBusy(b) {
+    busy = b;
+    $("make").disabled = b; $("stop").hidden = !b; $("new-app").disabled = b; $("undo").disabled = b;
+    $("make").textContent = b ? (isNew() ? "Building…" : "Adding…") : (isNew() ? (pending ? "Build with these answers" : "Build my app") : "Add to my app");
+    renderSaved();
+  }
+
+  async function build(prompt, problem, baseId, change) {
+    if (busy) return false;
+    if (!sample) { setStatus("Claude isn't available in this view.", true); return false; }
+    setBusy(true);
+    setStatus(baseId ? "Working out how to add that…" : "Thinking about your problem…");
+    $("building").hidden = false; $("build-code").textContent = ""; $("build-bar").textContent = "Thinking…";
+    ctl = new AbortController();
+    try {
+      const opts = {
+        signal: ctl.signal, cache: false,
+        onText: ({ text }) => {
+          $("build-code").textContent = text.slice(-3000);
+          $("build-bar").textContent = "Writing your app… " + (text.length / 1024).toFixed(1) + " KB";
+          setStatus("Writing the code…");
+        },
+      };
+      if (photo) opts.images = [photo];
+      const { text, truncated } = await sample(prompt, opts);
+      const html = extractHtml(text);
+      if (!/<(html|body|div|script)/i.test(html)) throw { code: "empty_completion" };
+      const prev = baseId ? saved.find((s) => s.id === baseId) : null;
+      const tool = prev
+        ? { ...prev, html, history: [...(prev.history || []), change], versions: [...(prev.versions || []), { html: prev.html, history: prev.history || [] }].slice(-MAX_VERSIONS), ts: Date.now(), fromGallery: false }
+        : { id: String(Date.now()), name: titleOf(html), problem, html, history: [], versions: [], category: (pending && pending.category) || "Other", ts: Date.now() };
+      saved = [tool, ...saved.filter((s) => s.id !== tool.id)]; persist();
+      $("problem").value = ""; clearPhoto(); hideQuestions();
+      show(tool);
+      setStatus(truncated ? "Done, but it was cut short. Ask for a simpler version if parts are missing."
+        : prev ? "Added to " + tool.name + ". Don't like it? Press Undo last change." : "Built " + tool.name + ". Type below to keep adding to it.");
+      return true;
+    } catch (e) {
+      if (e && e.code === "cancelled") setStatus("Stopped.");
+      else setStatus(ERR[e && e.code] || "Something went wrong on the way. Try again.", true);
+      if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) $("unavailable").hidden = false;
+      return false;
+    } finally {
+      $("building").hidden = true; setBusy(false);
+    }
+  }
+
+  function newAppPrompt(p, answers) {
+    let s = RULES + "\n\nLook and feel: " + STYLES[style] + "\n\nThe person's problem:\n" + p;
+    if (photo) s += "\n\nThey attached a photo related to the problem (for example a paper list, chart, receipt or the situation itself). Use what it shows: turn it into the app's real structure and starting data.";
+    if (answers && answers.length) s += "\n\nTheir answers to a few questions:\n" + answers.map((a) => "- " + a.q + " " + a.a).join("\n");
+    return s;
+  }
+
+  // ---------- clarifying questions ----------
+  async function askQuestions(p) {
+    setBusy(true); setStatus("Reading your problem…");
+    ctl = new AbortController();
+    try {
+      const opts = { modelTier: "quick", signal: ctl.signal };
+      if (photo) opts.images = [photo];
+      const res = await sample.json(
+        `Someone wants a tiny personal app for this problem: "${p}".` + (photo ? " They attached a photo about it." : "") +
+        ` Ask up to 3 short, friendly questions whose answers would most change how the app should work (for example how many people, how often, what to track, what matters most). Each needs 2-4 short answer options. Skip anything already clear from what they said. Also pick the best category from: ${CATS.join(", ")}.` +
+        ` Reply with only JSON like {"category":"Money","questions":[{"question":"How many people usually split the bill?","options":["2","3-4","5 or more"]}]}`, opts);
+      const qs = Array.isArray(res && res.questions) ? res.questions.filter((q) => q && q.question).slice(0, 3) : [];
+      pending = { problem: p, category: CATS.includes(res && res.category) ? res.category : "Other", questions: qs.map((q) => ({ q: String(q.question), options: (Array.isArray(q.options) ? q.options : []).slice(0, 4).map(String), a: "" })) };
+      setBusy(false);
+      if (!pending.questions.length) { const pr = pending; return build(newAppPrompt(pr.problem, []), pr.problem, null, null); }
+      renderQuestions(); setStatus("Answer what you can, then build. You can also skip.");
+    } catch (e) {
+      setBusy(false);
+      if (e && e.code === "cancelled") { setStatus("Stopped."); return; }
+      if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) { setStatus(ERR[e.code], true); $("unavailable").hidden = false; return; }
+      pending = { problem: p, category: "Other", questions: [] };
+      build(newAppPrompt(p, []), p, null, null);
+    }
+  }
+
+  function renderQuestions() {
+    const box = $("q-list"); box.innerHTML = "";
+    pending.questions.forEach((q, qi) => {
+      const wrap = document.createElement("div"); wrap.className = "q";
+      const t = document.createElement("span"); t.textContent = q.q; wrap.append(t);
+      const chips = document.createElement("div"); chips.className = "chips";
+      const other = document.createElement("input"); other.type = "text"; other.id = "q-other-" + qi; other.placeholder = "Or type your own answer"; other.setAttribute("aria-label", q.q);
+      q.options.forEach((o) => {
+        const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = o;
+        c.setAttribute("aria-pressed", String(q.a === o));
+        c.onclick = () => { q.a = q.a === o ? "" : o; other.value = ""; renderQuestions(); };
+        chips.append(c);
+      });
+      if (q.a && !q.options.includes(q.a)) other.value = q.a;
+      other.oninput = () => { q.a = other.value; chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false")); };
+      wrap.append(chips, other); box.append(wrap);
+    });
+    $("questions").hidden = false;
+    renderMode();
+  }
+  function hideQuestions() { pending = null; $("questions").hidden = true; }
+
+  $("q-skip").onclick = () => {
+    if (!pending || busy) return;
+    const pr = pending;
+    build(newAppPrompt(pr.problem, []), pr.problem, null, null);
+  };
+
+  // ---------- submit ----------
+  $("make-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (busy) return;
+    if (listening && dictation) dictation.stop().catch(() => {});
+    const p = $("problem").value.trim();
+    if (isNew()) {
+      if (pending) {
+        const answers = pending.questions.filter((q) => q.a.trim()).map((q) => ({ q: q.q, a: q.a.trim() }));
+        const prob = p || pending.problem;
+        return build(newAppPrompt(prob, answers), prob, null, null);
+      }
+      if (!p && !photo) { setStatus("Describe your problem first. One or two sentences is enough.", true); $("problem").focus(); return; }
+      if (!sample) { setStatus("Claude isn't available in this view.", true); return; }
+      askQuestions(p || "The problem shown in the attached photo.");
+    } else {
+      if (!p) { setStatus("Type what you want to add or change.", true); $("problem").focus(); return; }
+      let prompt = RULES + "\n\nThis is an app the person already uses. It solves: " + current.problem +
+        "\n\nCurrent app:\n" + current.html.slice(0, 60000) +
+        "\n\nThe person wants to add to it:\n" + p;
+      if (photo) prompt += "\n\nThey attached a photo to explain what they want. Use what it shows.";
+      prompt += "\n\nUpdate THIS app. Keep its name, everything it already does, its look, and its localStorage key and data format so their saved data still loads (if you must change the format, migrate the old data on load). Reply with the full updated HTML document.";
+      build(prompt, current.problem, current.id, p);
+    }
+  });
+  $("problem").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("make").click(); });
+  $("problem").addEventListener("input", () => { if (pending && !$("problem").value.trim()) {} });
+
+  $("stop").onclick = () => ctl && ctl.abort();
+
+  $("new-app").onclick = () => {
+    if (busy) return;
+    $("problem").value = ""; clearPhoto(); hideQuestions(); setStatus("");
+    show(EXAMPLE); $("problem").focus();
+  };
+
+  $("undo").onclick = () => {
+    if (busy || isNew()) return;
+    const t = saved.find((s) => s.id === current.id);
+    if (!t || !t.versions || !t.versions.length) return;
+    const last = t.versions[t.versions.length - 1];
+    const restored = { ...t, html: last.html, history: last.history, versions: t.versions.slice(0, -1), ts: Date.now() };
+    saved = saved.map((s) => (s.id === t.id ? restored : s)); persist();
+    show(restored); setStatus("Went back to the previous version.");
+  };
+
+  // ---------- styles & examples ----------
+  Object.keys(STYLES).forEach((k) => {
+    const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = k;
+    c.setAttribute("aria-pressed", String(k === style));
+    c.onclick = () => { style = k; $("styles").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.textContent === k))); };
+    $("styles").append(c);
+  });
+  EXAMPLES.forEach((ex) => {
+    const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = ex;
+    c.onclick = () => { $("problem").value = ex; hideQuestions(); renderMode(); $("problem").focus(); };
+    $("chips").append(c);
+  });
+
+  // ---------- photo ----------
+  $("photo-btn").onclick = () => $("photo").click();
+  $("photo").onchange = () => {
+    const f = $("photo").files && $("photo").files[0];
+    if (!f) return;
+    photo = f;
+    $("photo-name").textContent = f.name || "Photo";
+    try { $("photo-thumb").src = URL.createObjectURL(f); } catch {}
+    $("photo-chip").hidden = false;
+  };
+  function clearPhoto() { photo = null; $("photo").value = ""; $("photo-chip").hidden = true; }
+  $("photo-clear").onclick = clearPhoto;
+
+  // ---------- voice ----------
+  $("mic").onclick = () => {
+    if (!dictation) return;
+    if (listening) { dictation.stop().catch(() => {}); return; }
+    dictation.start().catch((e) => {
+      if (e && e.code === "not_granted") { $("mic").hidden = true; setStatus("Microphone isn't allowed, so type instead."); }
+      else if (e && e.code !== "stopped" && e.code !== "dismissed") setStatus("Couldn't start listening. Try again or type instead.", true);
+    });
+  };
+
+  // ---------- copy / download ----------
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(current.html); $("copy").textContent = "Copied"; }
+    catch { $("copy").textContent = "Copy blocked"; }
+    setTimeout(() => ($("copy").textContent = "Copy code"), 1600);
+  };
+
+  function makeIcon(name) {
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 512;
+      const x = c.getContext("2d");
+      x.fillStyle = "#16213a"; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 512, 512, 110) : x.rect(0, 0, 512, 512); x.fill();
+      x.fillStyle = "#ffd23f"; x.beginPath(); x.roundRect ? x.roundRect(96, 96, 320, 320, 64) : x.rect(96, 96, 320, 320); x.fill();
+      x.fillStyle = "#16213a"; x.font = "bold 220px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText((name.trim()[0] || "P").toUpperCase(), 256, 270);
+      return c.toDataURL("image/png");
+    } catch { return ""; }
+  }
+
+  function packageApp(tool) {
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const icon = makeIcon(tool.name);
+    const manifest = { name: tool.name, short_name: tool.name.slice(0, 12), display: "standalone", background_color: "#ffffff", theme_color: "#16213a", start_url: ".", icons: icon ? [{ src: icon, sizes: "512x512", type: "image/png" }] : [] };
+    let head = '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-title" content="' + esc(tool.name) + '"><meta name="theme-color" content="#16213a">' +
+      '<link rel="manifest" href="data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)) + '">';
+    if (icon) head += '<link rel="icon" href="' + icon + '"><link rel="apple-touch-icon" href="' + icon + '">';
+    let html = tool.html;
+    if (!/<meta[^>]+viewport/i.test(html)) head = '<meta name="viewport" content="width=device-width,initial-scale=1">' + head;
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + head);
+    else html = "<!doctype html><html><head><meta charset=\"utf-8\">" + head + "</head><body>" + html + "</body></html>";
+    return html;
+  }
+
+  $("download").onclick = async () => {
+    const html = packageApp(current);
+    $("install").open = true;
+    if (downloads) {
+      try {
+        await downloads.save({ filename: slug(current.name) + ".html", data: new Blob([html], { type: "text/html" }) });
+        $("got").innerHTML = "<strong>Saved " + slug(current.name) + ".html.</strong> Open it to start using your app. To get an icon on your phone, follow the steps below.";
+        return;
+      } catch (e) { if (e && e.code && /declin|cancel|dismiss/i.test(e.code)) return; }
+    }
+    try { await navigator.clipboard.writeText(html); $("got").innerHTML = "<strong>Downloading isn't available here, so the app's code was copied.</strong> Paste it into a new text file, save it as <code>" + slug(current.name) + ".html</code>, and open it."; }
+    catch { $("got").textContent = "Downloading isn't available here. Open this page on claude.ai in a browser to get the app file."; }
+    $("install").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  // ---------- gallery ----------
+  CATS.forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; $("share-cat").append(o); });
+  ["All", ...CATS].forEach((c) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c;
+    b.setAttribute("aria-pressed", String(c === gCat));
+    b.onclick = () => { gCat = c; $("g-cats").querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.textContent === c))); renderGallery(); };
+    $("g-cats").append(b);
+  });
+  $("g-search").addEventListener("input", () => renderGallery());
+
+  const myShared = () => gallery.filter((g) => g.ownerId === uid);
+
+  $("share").onclick = () => {
+    $("share-cat").value = current.category || "Other";
+    const already = myShared().some((g) => g.id === current.id);
+    $("share-go").textContent = already ? "Update on gallery" : "Share to gallery";
+    $("share-msg").textContent = "Anyone who can open Patchwork will see this app and the problem it solves, so they can use it too. Your saved entries are not shared.";
+    $("share-panel").hidden = false;
+  };
+  $("share-cancel").onclick = () => ($("share-panel").hidden = true);
+
+  async function writeMine(apps) {
+    let list = apps.slice(0, 8);
+    while (list.length > 1 && JSON.stringify({ apps: list }).length > 240000) list = list.slice(0, -1);
+    await db.doc("gallery/" + uid).set({ apps: list });
+  }
+  const entryOf = (g) => ({ id: g.id, name: g.name, problem: g.problem, category: g.category, html: g.html, ts: g.ts });
+
+  $("share-go").onclick = async () => {
+    if (!db || !uid || isNew()) return;
+    $("share-go").disabled = true;
+    const cat = $("share-cat").value;
+    const t = saved.find((s) => s.id === current.id);
+    if (t) { t.category = cat; persist(); }
+    const entry = { id: current.id, name: current.name, problem: current.problem, category: cat, html: current.html.slice(0, 120000), ts: Date.now() };
+    try {
+      await writeMine([entry, ...myShared().filter((g) => g.id !== entry.id).map(entryOf)]);
+      $("share-msg").textContent = "Shared. It's on the gallery now.";
+      setTimeout(() => ($("share-panel").hidden = true), 1600);
+    } catch (e) {
+      $("share-msg").textContent = e && e.code === "quota_exceeded" ? "The gallery is full right now." : "Couldn't share. You may only have permission to view Patchwork. Ask its owner for Contributor access.";
+    } finally { $("share-go").disabled = false; }
+  };
+
+  async function removeShared(g) {
+    try {
+      if (g.ownerId === uid) await writeMine(myShared().filter((x) => x.id !== g.id).map(entryOf));
+      else if (amOwner) await db.doc("gallery/" + g.ownerId).set({ apps: gallery.filter((x) => x.ownerId === g.ownerId && x.id !== g.id).map(entryOf) });
+    } catch { }
+  }
+
+  function takeCopy(g) {
+    const copy = { id: String(Date.now()), name: g.name, problem: g.problem, html: g.html, history: [], versions: [], category: g.category, ts: Date.now(), fromGallery: true };
+    saved = [copy, ...saved]; persist();
+    setTab("build"); setStatus("Added " + g.name + " to Your apps."); show(copy);
+  }
+
+  async function renderGallery() {
+    const q = $("g-search").value.trim().toLowerCase();
+    const list = gallery
+      .filter((g) => gCat === "All" || g.category === gCat)
+      .filter((g) => !q || (g.name + " " + g.problem).toLowerCase().includes(q))
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const box = $("cards"); box.innerHTML = "";
+    $("g-empty").hidden = list.length > 0;
+    if (!gallery.length) {
+      $("g-empty").innerHTML = db
+        ? "<strong>Nothing on the shelf yet</strong>Build an app, then press <b>Share</b> above it to put it here for others."
+        : "<strong>The gallery isn't available here</strong>Open Patchwork on claude.ai while signed in to see apps other people shared.";
+    } else if (!list.length) {
+      $("g-empty").innerHTML = "<strong>No matches</strong>Try another word or category.";
+    }
+    let names = {};
+    try { if (userCap && list.length) names = await userCap.profiles([...new Set(list.map((g) => g.ownerId))]); } catch {}
+    list.forEach((g) => {
+      const c = document.createElement("article"); c.className = "card";
+      const cat = document.createElement("span"); cat.className = "cat"; cat.textContent = g.category || "Other";
+      const h = document.createElement("h3"); h.textContent = g.name;
+      const p = document.createElement("p"); p.className = "prob"; p.textContent = g.problem;
+      const by = document.createElement("div"); by.className = "by";
+      by.textContent = g.ownerId === uid ? "Shared by you" : "Shared by " + ((names[g.ownerId] && names[g.ownerId].name) || "someone");
+      const row = document.createElement("div"); row.className = "row";
+      const use = document.createElement("button"); use.type = "button"; use.className = "btn btn-app"; use.textContent = "Use this app";
+      use.onclick = () => takeCopy(g);
+      row.append(use);
+      if (g.ownerId === uid || amOwner) {
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "btn btn-ghost"; rm.textContent = g.ownerId === uid ? "Unshare" : "Remove";
+        rm.onclick = () => {
+          if (rm.dataset.armed) { rm.disabled = true; removeShared(g); return; }
+          rm.dataset.armed = "1"; rm.textContent = "Tap again to remove";
+          setTimeout(() => { if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = g.ownerId === uid ? "Unshare" : "Remove"; } }, 3000);
+        };
+        row.append(rm);
+      }
+      c.append(cat, h, p, by, row); box.append(c);
+    });
+  }
+
+  // ---------- boot ----------
+  show(saved[0] || EXAMPLE);
+  renderGallery();
+
+  if (window.claude && claude.use) {
+    claude.use("sample").then(async (s) => {
+      sample = s;
+      if (!s) { $("unavailable").hidden = false; return; }
+      try { const lim = await s.limits(); $("photo-btn").hidden = !(lim && lim.images); } catch {}
+    });
+    claude.use("downloads").then((d) => { downloads = d; });
+    claude.use("dictation").then((d) => {
+      dictation = d; if (!d) return;
+      $("mic").hidden = false;
+      d.onPartial(({ text }) => { $("partial").hidden = !text; $("partial").textContent = text; });
+      d.onFinal(({ text }) => {
+        const ta = $("problem"); ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + text.trim();
+        $("partial").hidden = true;
+      });
+      d.onState(({ state }) => {
+        listening = state === "listening" || state === "starting";
+        $("mic").classList.toggle("live", listening);
+        $("mic-label").textContent = listening ? "Stop" : "Say it";
+        if (!listening) $("partial").hidden = true;
+      });
+    });
+    Promise.all([claude.use("db"), claude.use("user")]).then(async ([d, u]) => {
+      userCap = u;
+      try { uid = u ? await u.id() : null; amOwner = u ? !!(await u.isOwner()) : false; } catch {}
+      if (!d) { renderGallery(); return; }
+      db = d;
+      renderMode();
+      db.collection("gallery").onSnapshot((snap) => {
+        const out = [];
+        snap.docs.forEach((doc) => {
+          const data = doc.data() || {};
+          (Array.isArray(data.apps) ? data.apps : []).forEach((a) => { if (a && a.html && a.name) out.push({ ...a, ownerId: doc.id }); });
+        });
+        gallery = out;
+        if (!$("gallery-view").hidden) renderGallery(); else renderGallery();
+      }, () => {});
+    });
+  } else {
+    $("unavailable").hidden = false;
+  }
+})();
+</script>
+
+</body></html>
