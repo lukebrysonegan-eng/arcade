@@ -16,5 +16,5 @@ window.GAMES = [
   { name: "CardMarket",               url: "games/cardmarket/",      h: 280 },
   { name: "Threadbox Clothing Maker", url: "games/threadbox/",       h: 300 },
   { name: "3D Print Co.",             url: "games/3d-print-co/",     h: 170 },
-  { name: "Shortlist Product Finder", url: "https://claude.ai/artifact/FTgbeQCjwGuy36Ygv6h6Sw", h: 190, ext: true },
+  { name: "Shortlist Product Finder", url: "games/shortlist/",       h: 190 },
 ];

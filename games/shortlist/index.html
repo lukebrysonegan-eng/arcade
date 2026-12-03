@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shortlist Product Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one search column; mode switch, then grouped source cards that open the right search on each site */
+:root{
+  color-scheme:light;
+  --bg:#f3f5f4; --surface:#ffffff; --ink:#10221f; --muted:#5b6d69; --line:#dbe3e0;
+  --accent:#0f6b5c; --accent-ink:#ffffff; --good:#1e7d45; --warn:#9a6a00; --bad:#b4442f;
+  --chip:#e6efec; --tint:#e3f1ed;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1514; --surface:#15201e; --ink:#e4eeeb; --muted:#93a7a2; --line:#26332f;
+  --accent:#3fbfa6; --accent-ink:#06201b; --good:#5bcf8a; --warn:#f2b632; --bad:#f08a72; --chip:#1d2b28; --tint:#16302b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1514; --surface:#15201e; --ink:#e4eeeb; --muted:#93a7a2; --line:#26332f;
+  --accent:#3fbfa6; --accent-ink:#06201b; --good:#5bcf8a; --warn:#f2b632; --bad:#f08a72; --chip:#1d2b28; --tint:#16302b; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:22px}
+.back{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-decoration:none;letter-spacing:.04em}
+.back:hover{color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(2rem,6vw,2.8rem);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:56ch}
+.modes{display:inline-flex;background:var(--chip);border-radius:999px;padding:4px;gap:4px}
+.modes button{font:inherit;font-weight:600;border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=search]{flex:1 1 240px;min-width:0;font:inherit;font-size:1.05rem;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=search]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.go{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px 22px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:8px}
+.examples button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer}
+.examples button:hover{border-color:var(--accent)}
+.verdict{background:var(--tint);border-radius:16px;padding:16px 18px}
+.verdict b{font-family:var(--f-display);font-size:1.15rem}
+.verdict p{margin:4px 0 0;color:var(--muted)}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.1rem;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+h2 small{font-family:var(--f-mono);font-weight:500;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.link{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-decoration:none;color:var(--ink);min-width:0}
+.link:hover{border-color:var(--accent)}
+.link strong{display:flex;justify-content:space-between;gap:8px}
+.link strong em{font-style:normal;color:var(--accent)}
+.link span{font-size:.85rem;color:var(--muted)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.checks i{font-style:normal;font-family:var(--f-mono);font-size:.72rem;font-weight:500;padding:2px 8px;border-radius:999px;align-self:start;margin-top:2px}
+.checks .ok{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.checks .look{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.checks .red{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+section{display:grid;gap:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← Luke's Arcade</a>
+  <header>
+    <h1>Shortlist</h1>
+    <p class="lede">Find what's worth buying and which stores you can trust. Type what you want and Shortlist lines up the best places to check reviews, prices and deals.</p>
+  </header>
+
+  <div class="modes" role="group" aria-label="What do you want to check?">
+    <button type="button" id="m-product" aria-pressed="true">Find a product</button>
+    <button type="button" id="m-site" aria-pressed="false">Check a store</button>
+  </div>
+
+  <form id="f">
+    <label for="q" class="note" hidden>Search</label>
+    <input type="search" id="q" autocomplete="off" placeholder="e.g. wireless earbuds under $100">
+    <button class="go" type="submit">Search</button>
+  </form>
+  <div class="examples" id="examples"></div>
+
+  <div id="out" class="wrap" style="gap:22px"></div>
+  <p class="note">Every link opens that site's own search for you in a new tab. Shortlist doesn't track you or save anything.</p>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const enc = encodeURIComponent;
+let mode = "product";
+
+const EX = {
+  product: ["wireless earbuds under $100", "air fryer", "standing desk", "kids tablet", "gaming headset"],
+  site: ["temu.com", "shein.com", "etsy.com", "wish.com", "backmarket.com"],
+};
+
+function productGroups(q) {
+  return [
+    { title: "Expert reviews", tag: "what the testers pick", links: [
+      ["Wirecutter", "New York Times lab-tested picks", "https://www.google.com/search?q=" + enc("site:nytimes.com/wirecutter " + q)],
+      ["RTINGS", "Measured test results", "https://www.rtings.com/search?q=" + enc(q)],
+      ["Consumer Reports", "Independent ratings", "https://www.consumerreports.org/search/?query=" + enc(q)],
+      ["YouTube reviews", "See it in use", "https://www.youtube.com/results?search_query=" + enc(q + " review")],
+    ]},
+    { title: "Real owners", tag: "honest opinions", links: [
+      ["Reddit", "What owners actually say", "https://www.google.com/search?q=" + enc(q + " best reddit")],
+      ["Amazon reviews", "Sort by most recent, read the 3-star ones", "https://www.amazon.com/s?k=" + enc(q)],
+    ]},
+    { title: "Prices & deals", tag: "pay less", links: [
+      ["Google Shopping", "Compare prices across stores", "https://www.google.com/search?tbm=shop&q=" + enc(q)],
+      ["CamelCamelCamel", "Amazon price history", "https://camelcamelcamel.com/search?sq=" + enc(q)],
+      ["Slickdeals", "Current deals people found", "https://slickdeals.net/newsearch.php?q=" + enc(q)],
+      ["Best Buy", "Easy returns, price match", "https://www.bestbuy.com/site/searchpage.jsp?st=" + enc(q)],
+      ["Walmart", "Often cheapest on basics", "https://www.walmart.com/search?q=" + enc(q)],
+    ]},
+  ];
+}
+
+function siteGroups(q) {
+  const domain = q.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+  return [
+    { title: "Is it safe?", tag: "scam checks", links: [
+      ["ScamAdviser", "Trust score and warning signs", "https://www.scamadviser.com/check-website/" + enc(domain)],
+      ["Google Safe Browsing", "Known malware or phishing", "https://transparencyreport.google.com/safe-browsing/search?url=" + enc(domain)],
+      ["BBB", "Complaints and how they were handled", "https://www.bbb.org/search?find_text=" + enc(domain)],
+    ]},
+    { title: "Customer reviews", tag: "what buyers say", links: [
+      ["Trustpilot", "Star rating and recent reviews", "https://www.trustpilot.com/review/" + enc(domain)],
+      ["Sitejabber", "Shopper reviews", "https://www.sitejabber.com/reviews/" + enc(domain)],
+      ["Reddit", "Real experiences", "https://www.google.com/search?q=" + enc(domain + " legit reddit")],
+      ["Google", "Search for scam reports", "https://www.google.com/search?q=" + enc(domain + " scam OR complaints")],
+    ]},
+  ];
+}
+
+const CHECKS = [
+  ["ok", "Look for a real address and phone number, not only a contact form."],
+  ["ok", "Pay by credit card or PayPal so you can get your money back if something goes wrong."],
+  ["look", "Read the return policy before buying. Who pays return shipping, and how long do you have?"],
+  ["look", "Check how old the site is. Brand-new shops with huge discounts are a common scam."],
+  ["red", "Prices far below every other store usually mean fake or missing products."],
+  ["red", "Walk away if they only take gift cards, crypto or bank transfer."],
+];
+
+function render(q) {
+  const out = $("#out");
+  out.innerHTML = "";
+  if (!q) return;
+  const v = document.createElement("div");
+  v.className = "verdict";
+  v.innerHTML = mode === "product"
+    ? `<b></b><p>Start with expert reviews to make a short list, check what real owners say, then compare prices before you buy.</p>`
+    : `<b></b><p>Check the scam tools first, then read recent reviews. Use the checklist below before you pay.</p>`;
+  v.querySelector("b").textContent = (mode === "product" ? "Shortlist for “" : "Store check for “") + q + "”";
+  out.appendChild(v);
+  for (const g of (mode === "product" ? productGroups(q) : siteGroups(q))) {
+    const s = document.createElement("section");
+    s.innerHTML = `<h2></h2><div class="links"></div>`;
+    s.querySelector("h2").innerHTML = `<span></span><small></small>`;
+    s.querySelector("h2 span").textContent = g.title;
+    s.querySelector("h2 small").textContent = g.tag;
+    for (const [name, sub, url] of g.links) {
+      const a = document.createElement("a");
+      a.className = "link"; a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.innerHTML = `<strong><b></b><em>↗</em></strong><span></span>`;
+      a.querySelector("b").textContent = name;
+      a.querySelector("span").textContent = sub;
+      s.querySelector(".links").appendChild(a);
+    }
+    out.appendChild(s);
+  }
+  if (mode === "site") {
+    const s = document.createElement("section");
+    s.innerHTML = `<h2><span>Before you pay</span><small>quick checklist</small></h2><ul class="checks"></ul>`;
+    for (const [k, t] of CHECKS) {
+      const li = document.createElement("li");
+      li.innerHTML = `<i class="${k}">${k === "ok" ? "DO" : k === "look" ? "CHECK" : "RED FLAG"}</i><span></span>`;
+      li.querySelector("span").textContent = t;
+      s.querySelector(".checks").appendChild(li);
+    }
+    out.appendChild(s);
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  $("#m-product").setAttribute("aria-pressed", m === "product");
+  $("#m-site").setAttribute("aria-pressed", m === "site");
+  $("#q").placeholder = m === "product" ? "e.g. wireless earbuds under $100" : "e.g. temu.com";
+  const ex = $("#examples"); ex.innerHTML = "";
+  for (const e of EX[m]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = e;
+    b.onclick = () => { $("#q").value = e; render(e); };
+    ex.appendChild(b);
+  }
+  render($("#q").value.trim());
+}
+$("#m-product").onclick = () => setMode("product");
+$("#m-site").onclick = () => setMode("site");
+$("#f").addEventListener("submit", e => { e.preventDefault(); render($("#q").value.trim()); });
+
+setMode("product");
+$("#q").value = "wireless earbuds under $100";
+render("wireless earbuds under $100");
+</script>
+</body>
+</html>
