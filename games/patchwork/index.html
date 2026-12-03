@@ -266,7 +266,7 @@ textarea:focus, input:focus, select:focus, button:focus-visible, .chip:focus-vis
         </div>
 
         <div class="unavailable" id="unavailable" hidden>
-          Building apps needs Claude, which only works when this page is opened on claude.ai while signed in. You can still use the example, the gallery and anything you saved.
+          Building new apps from a description isn't available on this site. You can still use the example and anything you saved.
         </div>
         <p class="hint">Each build uses your own Claude account. Your apps are saved in this browser only.</p>
 
@@ -529,7 +529,7 @@ Hard requirements:
     not_granted: "Claude wasn't allowed for this page, so it can't build apps right now.",
     sampling_disabled: "Claude isn't available on this account.",
     rate_limited: "You've hit a usage limit. Wait a bit, then try again.",
-    session_expired: "Your session expired. Sign in to claude.ai again, then retry.",
+    session_expired: "Building apps isn't available on this site.",
     refused: "Claude couldn't build that one. Try describing the problem differently.",
     empty_completion: "Nothing came back. Try a shorter, simpler description.",
     prompt_too_large: "That's too long. Shorten what you typed.",
@@ -770,8 +770,16 @@ Hard requirements:
         return;
       } catch (e) { if (e && e.code && /declin|cancel|dismiss/i.test(e.code)) return; }
     }
+    try {
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      const a = document.createElement("a"); a.href = url; a.download = slug(current.name) + ".html";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      $("got").innerHTML = "<strong>Downloaded " + slug(current.name) + ".html.</strong> Open it to start using your app. To get an icon on your phone, follow the steps below.";
+      $("install").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    } catch (e) {}
     try { await navigator.clipboard.writeText(html); $("got").innerHTML = "<strong>Downloading isn't available here, so the app's code was copied.</strong> Paste it into a new text file, save it as <code>" + slug(current.name) + ".html</code>, and open it."; }
-    catch { $("got").textContent = "Downloading isn't available here. Open this page on claude.ai in a browser to get the app file."; }
+    catch { $("got").textContent = "Your browser blocked the download. Try again in a different browser."; }
     $("install").scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
@@ -843,7 +851,7 @@ Hard requirements:
     if (!gallery.length) {
       $("g-empty").innerHTML = db
         ? "<strong>Nothing on the shelf yet</strong>Build an app, then press <b>Share</b> above it to put it here for others."
-        : "<strong>The gallery isn't available here</strong>Open Patchwork on claude.ai while signed in to see apps other people shared.";
+        : "<strong>The shared gallery isn't available on this site</strong>Apps you save on this device still appear in your list.";
     } else if (!list.length) {
       $("g-empty").innerHTML = "<strong>No matches</strong>Try another word or category.";
     }

@@ -1487,12 +1487,12 @@ function renderParty(){
   const el=(tag,props,parent)=>{const e=document.createElement(tag);Object.assign(e,props||{});(parent||body).appendChild(e);return e;};
   if(net.status==='checking'){el('p',{textContent:'Connecting…'});return;}
   if(net.status==='none'){
-    el('p',{textContent:'Multiplayer is not available in this view. It works when this page is open on claude.ai while you are signed in.'});
+    el('p',{textContent:'Online multiplayer is not available on this site yet. Play solo against the bots.'});
     el('p',{textContent:'Each friend needs access to this page too: share it with them from the Share menu, then they open the same link.'});
     el('button',{className:'btn ghost',textContent:'Back',onclick:()=>showScreen('home')});return;
   }
   if(!net.party){
-    el('p',{textContent:'Play one match with up to 4 real people. Everyone opens this page on claude.ai. One person creates a party, and the others type in its code.'});
+    el('p',{textContent:'Play one match with up to 4 real people. One person creates a party, and the others type in its code.'});
     el('button',{className:'btn',textContent:'Create party',onclick:()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];joinParty(c);}});
     const o=el('div',{className:'opt'});el('label',{htmlFor:'mpCode',textContent:'PARTY CODE'},o);
     const row=el('div',{className:'row'},o);const inp=el('input',{type:'text',id:'mpCode',maxLength:8,placeholder:'e.g. k7qd'},row);inp.style.flex='1';inp.style.minWidth='0';
@@ -1638,7 +1638,7 @@ async function ensureClaim(){
   if(st==='free'){const r=await claimName(v);if(r==='taken')soc.needName=true;}
   else if(st==='taken'){
     soc.needName=true;acct.msg=`Someone else already has the username ${v}. Pick a new one to keep playing with your friends.`;
-    try{const ns=await soc.db.doc('names/'+v.toLowerCase()).get();const tu=ns.exists&&ns.data().uid;if(tu){const tp=await soc.db.doc('players/'+tu).get();const td=tp.exists&&tp.data();if(td&&Array.isArray(td.aka)&&td.aka.includes(soc.uid))acct.msg=`${v} was signed in with its password on another claude.ai account, so it moved there. Sign in below with the password to bring it back here, or create a new player.`;}}catch(e){}
+    try{const ns=await soc.db.doc('names/'+v.toLowerCase()).get();const tu=ns.exists&&ns.data().uid;if(tu){const tp=await soc.db.doc('players/'+tu).get();const td=tp.exists&&tp.data();if(td&&Array.isArray(td.aka)&&td.aka.includes(soc.uid))acct.msg=`${v} was signed in with its password on another account, so it moved there. Sign in below with the password to bring it back here, or create a new player.`;}}catch(e){}
   }
   if(!soc.my.n&&!soc.needName)saveProfile();
 }
@@ -1690,18 +1690,18 @@ function renderAccount(){
   const B=$('acBody');B.innerHTML='';
   const el=(t,p,par)=>{const e=document.createElement(t);Object.assign(e,p||{});(par||B).appendChild(e);return e;};
   const done=()=>{store.set('df-started',1);acct.first=false;acct.fresh=false;showScreen('home');};
-  if(st==='idle'||st==='loading'){$('acTitle').textContent='Sign in';el('p',{textContent:'Checking your claude.ai account…'});el('button',{className:'btn ghost',textContent:'Play as a guest',onclick:done});return;}
+  if(st==='idle'||st==='loading'){$('acTitle').textContent='Sign in';el('p',{textContent:'Loading your player…'});el('button',{className:'btn ghost',textContent:'Play as a guest',onclick:done});return;}
   if(st==='none'){
     $('acTitle').textContent='Playing as a guest';
-    el('p',{textContent:'Signing in uses your claude.ai account, and this view is not signed in. As a guest, your username, friends, skins and doubloons are saved only on this device.'});
-    el('p',{className:'small',textContent:'To sign in, open this page on claude.ai while you are signed in. If it will not open, ask the person who made it to share it with you.'});
+    el('p',{textContent:'You are playing as a guest. Your username, friends, skins and doubloons are saved on this device.'});
+    el('p',{className:'small',textContent:'Use the same browser on this device to keep your progress.'});
     el('button',{className:'btn',textContent:'Play as a guest',onclick:done});return;
   }
   const who=acct.claudeName?` (${acct.claudeName})`:'';
   const pwRules='Your password is separate from your username: pick anything with at least 8 characters, and do not reuse one from anywhere else. Anyone with access to this page can see a scrambled copy of it.';
   const pwForm=()=>{
     const o=el('div',{className:'opt'});el('label',{htmlFor:'acPw',textContent:soc.pw?'PASSWORD · SET':'PASSWORD'},o);
-    el('p',{className:'small',textContent:soc.pw?'Your player has a password. You can use it to sign in to your player from a different claude.ai account.':'Add a password so you can sign in to your player from a different claude.ai account, like a family computer.'},o);
+    el('p',{className:'small',textContent:soc.pw?'Your player has a password. You can use it to sign in to your player from a different account.':'Add a password so you can sign in to your player from a different account, like a family computer.'},o);
     const a=el('input',{type:'password',id:'acPw',maxLength:64,placeholder:soc.pw?'New password':'Password',autocomplete:'new-password'},o);
     const b=el('input',{type:'password',id:'acPw2',maxLength:64,placeholder:'Type it again',autocomplete:'new-password'},o);
     const btn=el('button',{className:'btn alt',textContent:soc.pw?'Change password':'Set password'},o);btn.style.justifySelf='start';
@@ -1718,7 +1718,7 @@ function renderAccount(){
   };
   const signInForm=replacing=>{
     const o=el('div',{className:'opt'});el('label',{htmlFor:'siName',textContent:'SIGN IN WITH A PASSWORD'},o);
-    el('p',{className:'small',textContent:replacing?`Signing in to another player replaces ${outfit.name} on this claude.ai account.`:'Made a player on a different claude.ai account and gave it a password? Sign in to move it here.'},o);
+    el('p',{className:'small',textContent:replacing?`Signing in to another player replaces ${outfit.name} on this account.`:'Made a player on a different account and gave it a password? Sign in to move it here.'},o);
     const n=el('input',{type:'text',id:'siName',maxLength:14,placeholder:'Username',autocomplete:'username'},o);
     const pw=el('input',{type:'password',id:'siPw',maxLength:64,placeholder:'Password',autocomplete:'current-password'},o);
     const btn=el('button',{className:'btn alt',textContent:'Sign in'},o);btn.style.justifySelf='start';
@@ -1758,8 +1758,8 @@ function renderAccount(){
   };
   if(has){
     $('acTitle').textContent=acct.fresh?`You're all set, ${outfit.name}`:acct.first?`Welcome back, ${outfit.name}`:'Account';
-    el('p',{textContent:`You are signed in with your claude.ai account${who}. Your player ${outfit.name} is saved to it, with your friends, skins and doubloons.`});
-    el('p',{className:'small',textContent:`On another phone, tablet or computer, open this page on claude.ai with the same account and you are signed in as ${outfit.name} automatically.`});
+    el('p',{textContent:`You are signed in with your account${who}. Your player ${outfit.name} is saved to it, with your friends, skins and doubloons.`});
+    el('p',{className:'small',textContent:`Your player ${outfit.name} is saved to your account.`});
     form('CHANGE USERNAME','Save',false);
     pwForm();
     const sw=el('button',{className:'link',textContent:'Sign in to a different player'});
@@ -1769,10 +1769,10 @@ function renderAccount(){
   }
   $('acTitle').textContent='Create your player';
   if(acct.msg){const m=el('p',{textContent:acct.msg});m.style.color='var(--acc)';}
-  el('p',{textContent:`You are signed in with your claude.ai account${who}. Pick a username for your player. Nobody else can take it while it is yours, and you can change it later.`});
+  el('p',{textContent:`You are signed in with your account${who}. Pick a username for your player. Nobody else can take it while it is yours, and you can change it later.`});
   form('USERNAME','Create player',true);
   signInForm(false);
-  el('p',{className:'small',textContent:'Already made a player on another device? Make sure this device is signed in to claude.ai with that same account, then reload this page.'});
+  el('p',{className:'small',textContent:'Already made a player? Sign in with its password to bring it here.'});
   el('button',{className:'btn ghost',textContent:'Skip for now',onclick:done});
 }
 function frMsg(t){$('frMsg').textContent=t;}
@@ -1807,7 +1807,7 @@ function renderSocial(){
   const ok=soc.state==='ok';
   $('frSetup').hidden=!ok;$('frNone').hidden=ok;
   $('myTag').textContent='';$('frName').textContent=outfit.name;
-  if(!ok){$('frNone').textContent=soc.state==='loading'||soc.state==='idle'?'Connecting…':'Friends work when this page is open on claude.ai while you are signed in. Each friend needs access to the page too: the owner shares it from the Share menu, as a Contributor so they can save a username.';return;}
+  if(!ok){$('frNone').textContent=soc.state==='loading'||soc.state==='idle'?'Connecting…':'Online friends are not available on this site yet.';return;}
   const L=$('frLists');L.innerHTML='';
   const el=(tag,props,parent)=>{const e=document.createElement(tag);Object.assign(e,props||{});parent.appendChild(e);return e;};
   const row=(name,status,buttons,cls)=>{const r=el('div',{className:'frow'},L);const a=el('div',{},r);el('b',{textContent:name},a);const st=el('span',{textContent:status},a);if(cls)st.className=cls;const bs=el('div',{className:'row'},r);for(const [t,fn] of buttons)el('button',{textContent:t,onclick:fn},bs);return r;};
