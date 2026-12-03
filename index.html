@@ -120,10 +120,6 @@ footer { color: var(--muted); font-size: .9rem; text-align: center; }
     <div class="grid" id="grid"></div>
   </section>
 
-  <section>
-    <h2>Source code <small>on GitHub</small></h2>
-    <div class="repos" id="repos"></div>
-  </section>
 
   <footer>Made by Luke · scan the code to take this page with you</footer>
 </div>
@@ -135,26 +131,14 @@ footer { color: var(--muted); font-size: .9rem; text-align: center; }
   <button class="btn" id="closeBig" type="button">Close</button>
 </div>
 
+<script src="games.js"></script>
 <script>
 // The address the QR code points to (this page's share link).
 // Points at wherever this page is hosted, so the QR code always matches the real address.
 const HUB_URL = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://claude.ai/artifact/W5E4aGvhgxKwq5q9wTwa5Z";
 
-const projects = [
-  { name: "Patchwork",               url: "games/patchwork/", h: 330 },
-  { name: "Shortlist Product Finder",url: "https://claude.ai/artifact/FTgbeQCjwGuy36Ygv6h6Sw", h: 190, ext: true },
-  { name: "Hold the Line",           url: "games/hold-the-line/", h: 0 },
-  { name: "Goal Line Stand",         url: "games/goal-line-stand/", h: 130 },
-  { name: "Driftfall",               url: "games/driftfall/", h: 210 },
-  { name: "Last Bell Gym",           url: "games/last-bell-gym/", h: 25 },
-  { name: "Critterra",               url: "games/critterra/", h: 100 },
-  { name: "Ember Forge",             url: "games/ember-forge/", h: 15 },
-  { name: "Deep Bore",               url: "games/deep-bore/", h: 260 },
-  { name: "CardMarket",              url: "games/cardmarket/", h: 280 },
-  { name: "Threadbox Clothing Maker",url: "games/threadbox/", h: 300 },
-];
+const projects = window.GAMES || [];
 
-const repos = ["tomb-sweet-tomb", "Last-bell-gym", "Beat-the-boss", "Endless-clicker", "3dprintco"];
 
 function initials(name) {
   return name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -170,14 +154,6 @@ projects.forEach(p => {
 });
 document.getElementById("countChip").textContent = projects.length + " projects";
 
-const repoBox = document.getElementById("repos");
-repos.forEach(r => {
-  const a = document.createElement("a");
-  a.className = "repo"; a.href = "https://github.com/lukebrysonegan-eng/" + r; a.target = "_blank"; a.rel = "noopener";
-  a.innerHTML = `<span></span><em>↗</em>`;
-  a.querySelector("span").textContent = r;
-  repoBox.appendChild(a);
-});
 
 function drawQR(el, size) {
   el.innerHTML = "";
