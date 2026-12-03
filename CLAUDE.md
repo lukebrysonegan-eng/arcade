@@ -4,6 +4,11 @@ A static website, hosted on GitHub Pages at https://lukebrysonegan-eng.github.io
 It holds every game and app Luke makes, so anyone can play them in a normal browser
 without a Claude account. The QR code on the home page points to that address.
 
+**This repo is the main copy of every game.** When Luke asks to change a game, edit the
+file in `games/<folder>/index.html` here, test it, and push to `main`. Do not edit or
+republish the old claude.ai artifacts, and never link the site to claude.ai: every tile
+must open a page inside this site.
+
 ## Adding a new game (do this for every new game, without being asked twice)
 
 When Luke makes a new game or app, or asks to "add it to the arcade":
@@ -17,9 +22,9 @@ When Luke makes a new game or app, or asks to "add it to the arcade":
    charset + viewport meta, and a `[hidden]{display:none!important}` rule if it uses the
    `hidden` attribute). Artifact downloads usually already are.
 4. Make it run without Claude. Any use of `window.claude` must be guarded, e.g.
-   `if (window.claude?.use) {...}`, so the game still works when it is missing. If the
-   game cannot work at all without Claude (it calls Claude's AI, like Shortlist), link
-   the claude.ai artifact instead and set `ext: true`.
+   `if (window.claude?.use) {...}`, so the game still works when it is missing. If a
+   feature needs Claude's AI (like the old Shortlist), rebuild that feature so it works
+   in a plain browser, as was done for `games/shortlist/`. Never link to claude.ai.
 5. Add one line to `games.js` (name, url `games/<folder>/`, a colour number `h`).
 6. Test it: serve the repo folder (`python3 -m http.server`), open the home page and the
    game in Playwright, and check there are no page errors.

@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Luke's Arcade</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -133,9 +132,6 @@ footer { color: var(--muted); font-size: .9rem; text-align: center; }
 
 <script src="games.js"></script>
 <script>
-// The address the QR code points to (this page's share link).
-// Points at wherever this page is hosted, so the QR code always matches the real address.
-const HUB_URL = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://claude.ai/artifact/W5E4aGvhgxKwq5q9wTwa5Z";
 
 const projects = window.GAMES || [];
 
@@ -155,22 +151,6 @@ projects.forEach(p => {
 document.getElementById("countChip").textContent = projects.length + " projects";
 
 
-function drawQR(el, size) {
-  el.innerHTML = "";
-  if (typeof qrcode === "undefined") { el.textContent = HUB_URL; return; }
-  const qr = qrcode(0, "M");
-  qr.addData(HUB_URL); qr.make();
-  const n = qr.getModuleCount(), quiet = 2, cells = n + quiet * 2;
-  const scale = Math.max(1, Math.floor(size / cells));
-  const c = document.createElement("canvas");
-  c.width = c.height = cells * scale;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.fillStyle = "#171a2b";
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
-    if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
-  el.appendChild(c);
-}
 
 const stage = document.getElementById("stage");
 document.getElementById("showBig").addEventListener("click", () => {
